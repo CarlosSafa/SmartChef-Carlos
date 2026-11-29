@@ -141,13 +141,10 @@ public class RecetaServiceImpl implements RecetaService {
     public RecetaDetalleResponseDto modificar(Integer id, Integer usuarioId, RecetaModificacionDto peticion) {
         Receta receta = buscarRecetaConPermiso(id, usuarioId);
 
-        receta.setNombre(peticion.nombre());
-        receta.setDescripcion(peticion.descripcion());
-        receta.setDificultad(peticion.dificultad());
-        receta.setTiempo(peticion.tiempo());
-        receta.setRaciones(peticion.raciones());
+        recetaMapper.actualizar(receta, peticion);
         recetaRepository.save(receta);
 
+        log.info("Receta modificada: id={}, por el usuario {}", id, usuarioId);
         return buscarPorId(id);
     }
 
@@ -159,6 +156,8 @@ public class RecetaServiceImpl implements RecetaService {
         // RN-09: la receta no se borra de la base de datos, solo se marca como retirada
         receta.setActiva(false);
         recetaRepository.save(receta);
+
+        log.info("Receta retirada: id={}, por el usuario {}", id, usuarioId);
     }
 
     // RN-10: solo el autor de la receta o un ADMIN pueden modificarla o retirarla

@@ -23,12 +23,8 @@ public class IngredienteServiceImpl implements IngredienteService {
 
     @Override
     public Page<IngredienteResponseDto> listar(String texto, Pageable pageable) {
-        Page<Ingrediente> pagina;
-        if (texto == null || texto.isBlank()) {
-            pagina = ingredienteRepository.findAll(pageable);
-        } else {
-            pagina = ingredienteRepository.findByNombreContainingIgnoreCase(texto, pageable);
-        }
+        // Si no mandan texto llega "" y salen todos (todos los nombres contienen "")
+        Page<Ingrediente> pagina = ingredienteRepository.findByNombreContainingIgnoreCase(texto, pageable);
 
         // map() de Page convierte el contenido sin perder el total ni la página (manual, apartado 11.2)
         return pagina.map(ingredienteMapper::aResponseDto);

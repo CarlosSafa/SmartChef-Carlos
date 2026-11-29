@@ -13,6 +13,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
@@ -72,9 +73,9 @@ public class RecetaController {
 
     // 5. DELETE /api/v1/recetas/3?usuarioId=2  (el autor o un ADMIN) → 204 sin cuerpo
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> retirar(@PathVariable Integer id, @RequestParam Integer usuarioId) {
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void retirar(@PathVariable Integer id, @RequestParam Integer usuarioId) {
         recetaService.retirar(id, usuarioId);
-        return ResponseEntity.noContent().build();
     }
 
     // 7. POST /api/v1/recetas/buscar-por-ingredientes?usuarioId=5  (USUARIO)

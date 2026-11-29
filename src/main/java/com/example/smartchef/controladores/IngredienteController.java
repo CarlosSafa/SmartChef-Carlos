@@ -21,7 +21,7 @@ public class IngredienteController {
     // 6. GET /api/v1/ingredientes?texto=tom&page=0&size=10  (público)
     @GetMapping
     public Page<IngredienteResponseDto> listar(
-            @RequestParam(required = false) String texto,
+            @RequestParam(defaultValue = "") String texto,
             @PageableDefault(size = 10) Pageable pageable) {
         return ingredienteService.listar(texto, pageable);
     }

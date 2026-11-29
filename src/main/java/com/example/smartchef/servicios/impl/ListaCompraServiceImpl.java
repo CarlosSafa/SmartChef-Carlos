@@ -10,6 +10,7 @@ import com.example.smartchef.modelos.*;
 import com.example.smartchef.repositorios.*;
 import com.example.smartchef.servicios.ListaCompraService;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -19,6 +20,7 @@ import java.time.LocalDateTime;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 @Transactional(readOnly = true)
 public class ListaCompraServiceImpl implements ListaCompraService {
 
@@ -68,6 +70,7 @@ public class ListaCompraServiceImpl implements ListaCompraService {
             }
         }
 
+        log.info("Receta {} añadida a la lista de la compra {} del usuario {}", receta.getId(), lista.getId(), usuarioId);
         return listaCompraMapper.aResponseDto(lista, lineaRepository.findByListaId(lista.getId()));
     }
 
@@ -100,6 +103,7 @@ public class ListaCompraServiceImpl implements ListaCompraService {
         lista.setCerradaEn(LocalDateTime.now());
         listaCompraRepository.save(lista);
 
+        log.info("Lista de la compra {} cerrada por el usuario {}", listaId, usuarioId);
         return listaCompraMapper.aResponseDto(lista, lineaRepository.findByListaId(listaId));
     }
 }

@@ -5,7 +5,6 @@ import com.example.smartchef.dtos.request.RecetaCreacionDto;
 import com.example.smartchef.dtos.request.RecetaIngredienteRequestDto;
 import com.example.smartchef.excepciones.AccesoDenegadoException;
 import com.example.smartchef.excepciones.ReglaNegocioException;
-import com.example.smartchef.mappers.RecetaIngredienteMapper;
 import com.example.smartchef.mappers.RecetaMapper;
 import com.example.smartchef.modelos.Dificultad;
 import com.example.smartchef.modelos.Receta;
@@ -43,7 +42,6 @@ class RecetaServiceTest {
     @Mock private UsuarioRepository usuarioRepository;
     @Mock private DespensaRepository despensaRepository;
     @Mock private RecetaMapper recetaMapper;
-    @Mock private RecetaIngredienteMapper recetaIngredienteMapper;
 
     @InjectMocks private RecetaServiceImpl recetaService;
 

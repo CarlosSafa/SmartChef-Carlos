@@ -1,10 +1,12 @@
 package com.example.smartchef.mappers;
 
 import com.example.smartchef.dtos.request.RecetaCreacionDto;
+import com.example.smartchef.dtos.request.RecetaModificacionDto;
 import com.example.smartchef.dtos.response.RecetaDetalleResponseDto;
 import com.example.smartchef.modelos.Receta;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
+import org.mapstruct.MappingTarget;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -19,6 +21,16 @@ public interface RecetaMapper {
     @Mapping(target = "creadoEn", ignore = true)
     @Mapping(target = "actualizadoEn", ignore = true)
     Receta aEntidad(RecetaCreacionDto dto);
+
+    // Endpoint 4: cambia los datos de una receta que ya existe (manual 5.6, @MappingTarget)
+    @Mapping(target = "id", ignore = true)
+    @Mapping(target = "pasos", ignore = true)
+    @Mapping(target = "ingredientes", ignore = true)
+    @Mapping(target = "autor", ignore = true)
+    @Mapping(target = "activa", ignore = true)
+    @Mapping(target = "creadoEn", ignore = true)
+    @Mapping(target = "actualizadoEn", ignore = true)
+    void actualizar(@MappingTarget Receta destino, RecetaModificacionDto peticion);
 
     // Versión corta (la usa ColeccionMapper para listar las recetas de una colección)
     @Mapping(target = "costePorRacion", ignore = true)
