@@ -1,0 +1,7 @@
+$kind: http-request
+description: "404"
+url: "{{baseUrl}}/registros/semana?usuarioId=9999"
+method: GET
+queryParams:
+  usuarioId: "9999"
+order: 3000

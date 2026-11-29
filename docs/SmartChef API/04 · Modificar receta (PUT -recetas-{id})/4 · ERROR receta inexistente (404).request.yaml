@@ -1,0 +1,18 @@
+$kind: http-request
+url: "{{baseUrl}}/recetas/999?usuarioId={{chefId}}"
+method: PUT
+headers:
+  Content-Type: application/json
+queryParams:
+  usuarioId: "{{chefId}}"
+body:
+  type: json
+  content: |-
+    {
+      "nombre": "Tortilla de patatas con cebolla",
+      "descripcion": "Versión con cebolla pochada",
+      "dificultad": "MEDIA",
+      "tiempo": 35,
+      "raciones": 4
+    }
+order: 4000

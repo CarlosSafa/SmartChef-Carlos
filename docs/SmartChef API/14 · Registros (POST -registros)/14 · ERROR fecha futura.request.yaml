@@ -1,0 +1,17 @@
+$kind: http-request
+description: "400 RN-07: no se registran fechas futuras"
+url: "{{baseUrl}}/registros?usuarioId={{usuarioId}}"
+method: POST
+headers:
+  Content-Type: application/json
+queryParams:
+  usuarioId: "{{usuarioId}}"
+body:
+  type: json
+  content: |-
+    {
+      "recetaId": 3,
+      "fecha": "2099-01-01",
+      "momento": "CENA"
+    }
+order: 4000

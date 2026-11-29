@@ -41,7 +41,7 @@ class RecetaControllerTest {
     @MockitoBean private RecetaService recetaService;
 
     private final RecetaDetalleResponseDto tortilla = new RecetaDetalleResponseDto(
-            1, "Tortilla", "La de toda la vida", Dificultad.FACIL, 25, 4,
+            1, "Tortilla", "La de toda la vida", Dificultad.FACIL, 25, 4, true,
             new BigDecimal("0.63"), new BigDecimal("205.00"), List.of(), List.of());
 
     private final String recetaJson = """

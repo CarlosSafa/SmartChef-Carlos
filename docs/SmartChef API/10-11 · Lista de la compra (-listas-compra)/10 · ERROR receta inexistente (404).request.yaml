@@ -1,0 +1,15 @@
+$kind: http-request
+url: "{{baseUrl}}/listas-compra/desde-receta?usuarioId={{usuarioId}}"
+method: POST
+headers:
+  Content-Type: application/json
+queryParams:
+  usuarioId: "{{usuarioId}}"
+body:
+  type: json
+  content: |-
+    {
+      "recetaId": 999,
+      "raciones": 2
+    }
+order: 4000

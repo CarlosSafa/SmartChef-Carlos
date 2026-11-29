@@ -1,0 +1,15 @@
+$kind: http-request
+description: "404"
+url: "{{baseUrl}}/despensa/9999?usuarioId={{usuarioId}}"
+method: PUT
+headers:
+  Content-Type: application/json
+queryParams:
+  usuarioId: "{{usuarioId}}"
+body:
+  type: json
+  content: |-
+    {
+      "cantidad": 1
+    }
+order: 5000

@@ -1,0 +1,17 @@
+$kind: http-request
+description: "201"
+url: "{{baseUrl}}/registros?usuarioId={{usuarioId}}"
+method: POST
+headers:
+  Content-Type: application/json
+queryParams:
+  usuarioId: "{{usuarioId}}"
+body:
+  type: json
+  content: |-
+    {
+      "recetaId": 3,
+      "fecha": "2026-01-15",
+      "momento": "CENA"
+    }
+order: 1000

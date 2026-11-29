@@ -1,0 +1,6 @@
+$kind: http-request
+url: "{{baseUrl}}/recetas/1?usuarioId={{chefId}}"
+method: DELETE
+queryParams:
+  usuarioId: "{{chefId}}"
+order: 2000

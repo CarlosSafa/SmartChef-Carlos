@@ -1,0 +1,16 @@
+$kind: http-request
+name: "10 · Otra receta: se suma a la misma lista abierta"
+url: "{{baseUrl}}/listas-compra/desde-receta?usuarioId={{usuarioId}}"
+method: POST
+headers:
+  Content-Type: application/json
+queryParams:
+  usuarioId: "{{usuarioId}}"
+body:
+  type: json
+  content: |-
+    {
+      "recetaId": 4,
+      "raciones": 4
+    }
+order: 2000

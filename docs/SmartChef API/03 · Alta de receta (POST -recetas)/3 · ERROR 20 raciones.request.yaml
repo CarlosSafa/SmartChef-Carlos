@@ -1,0 +1,39 @@
+$kind: http-request
+description: 400 validación del DTO
+url: "{{baseUrl}}/recetas?usuarioId={{chefId}}"
+method: POST
+headers:
+  Content-Type: application/json
+queryParams:
+  usuarioId: "{{chefId}}"
+body:
+  type: json
+  content: |-
+    {
+      "nombre": "Tortilla de prueba",
+      "descripcion": "La de toda la vida",
+      "dificultad": "MEDIA",
+      "tiempo": 25,
+      "raciones": 20,
+      "ingredientes": [
+        {
+          "ingredienteId": 1,
+          "cantidad": 6
+        },
+        {
+          "ingredienteId": 2,
+          "cantidad": 500
+        }
+      ],
+      "pasos": [
+        {
+          "numero": 1,
+          "descripcion": "Pelar y cortar las patatas"
+        },
+        {
+          "numero": 2,
+          "descripcion": "Freír y cuajar con el huevo"
+        }
+      ]
+    }
+order: 5000

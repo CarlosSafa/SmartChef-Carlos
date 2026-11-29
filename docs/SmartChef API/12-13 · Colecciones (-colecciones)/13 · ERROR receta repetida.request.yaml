@@ -1,0 +1,7 @@
+$kind: http-request
+description: 409 RN-08 (lanzar dos veces)
+url: "{{baseUrl}}/colecciones/Favoritas/recetas/4?usuarioId={{usuarioId}}"
+method: PUT
+queryParams:
+  usuarioId: "{{usuarioId}}"
+order: 3000

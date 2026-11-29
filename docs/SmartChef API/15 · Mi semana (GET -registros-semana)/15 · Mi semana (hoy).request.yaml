@@ -1,0 +1,7 @@
+$kind: http-request
+description: "200: los 7 días de esta semana con sus calorías"
+url: "{{baseUrl}}/registros/semana?usuarioId={{usuarioId}}"
+method: GET
+queryParams:
+  usuarioId: "{{usuarioId}}"
+order: 1000

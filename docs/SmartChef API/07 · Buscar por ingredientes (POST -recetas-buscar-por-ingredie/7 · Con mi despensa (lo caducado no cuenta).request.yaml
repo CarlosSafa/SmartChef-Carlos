@@ -1,0 +1,14 @@
+$kind: http-request
+url: "{{baseUrl}}/recetas/buscar-por-ingredientes?usuarioId={{usuarioId}}"
+method: POST
+headers:
+  Content-Type: application/json
+queryParams:
+  usuarioId: "{{usuarioId}}"
+body:
+  type: json
+  content: |-
+    {
+      "ingredientes": []
+    }
+order: 1000

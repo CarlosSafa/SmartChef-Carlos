@@ -1,0 +1,9 @@
+$kind: http-request
+description: "200"
+url: "{{baseUrl}}/recetas?dificultad=FACIL&tiempoMax=30&sort=tiempo,asc"
+method: GET
+queryParams:
+  dificultad: FACIL
+  tiempoMax: "30"
+  sort: tiempo,asc
+order: 3000

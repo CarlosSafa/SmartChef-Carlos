@@ -1,0 +1,8 @@
+$kind: http-request
+description: "422"
+url: "{{baseUrl}}/informes/recetas-populares?desde=2026-11-30&hasta=2026-11-01"
+method: GET
+queryParams:
+  desde: 2026-11-30
+  hasta: 2026-11-01
+order: 2000

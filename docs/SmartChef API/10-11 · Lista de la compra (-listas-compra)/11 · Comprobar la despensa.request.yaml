@@ -1,0 +1,6 @@
+$kind: http-request
+url: "{{baseUrl}}/despensa?usuarioId={{usuarioId}}"
+method: GET
+queryParams:
+  usuarioId: "{{usuarioId}}"
+order: 8000

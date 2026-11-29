@@ -1,0 +1,8 @@
+$kind: http-request
+description: "200: semana del 12 al 18 de enero"
+url: "{{baseUrl}}/registros/semana?usuarioId={{usuarioId}}&fecha=2026-01-15"
+method: GET
+queryParams:
+  usuarioId: "{{usuarioId}}"
+  fecha: 2026-01-15
+order: 2000

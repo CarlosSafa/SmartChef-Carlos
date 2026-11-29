@@ -40,7 +40,7 @@ class RegistroControllerTest {
     @DisplayName("Endpoint 14 · POST /api/v1/registros?usuarioId=5 → 201")
     void endpoint14_registrar() throws Exception {
         given(registroService.registrar(eq(5), any()))
-                .willReturn(new RegistroComidaResponseDto(10, 5, 3, "Ensalada de tomate", null, LocalDate.now(), Momento.CENA));
+                .willReturn(new RegistroComidaResponseDto(10, 5, 3, "Ensalada de tomate", true, null, LocalDate.now(), Momento.CENA));
 
         mockMvc.perform(post("/api/v1/registros").param("usuarioId", "5")
                         .contentType(MediaType.APPLICATION_JSON).content(cenaJson))

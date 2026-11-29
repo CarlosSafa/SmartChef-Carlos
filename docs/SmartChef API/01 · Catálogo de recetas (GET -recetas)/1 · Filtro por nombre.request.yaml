@@ -1,0 +1,7 @@
+$kind: http-request
+description: "200"
+url: "{{baseUrl}}/recetas?nombre=tort"
+method: GET
+queryParams:
+  nombre: tort
+order: 2000

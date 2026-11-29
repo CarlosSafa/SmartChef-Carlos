@@ -1,0 +1,6 @@
+$kind: http-request
+url: "{{baseUrl}}/listas-compra/3/cerrar?usuarioId={{usuarioId}}"
+method: PATCH
+queryParams:
+  usuarioId: "{{usuarioId}}"
+order: 5000

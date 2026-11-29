@@ -1,0 +1,16 @@
+$kind: http-request
+description: "200 (pimiento: lo añade a la despensa de Julián)"
+url: "{{baseUrl}}/despensa/13?usuarioId={{usuarioId}}"
+method: PUT
+headers:
+  Content-Type: application/json
+queryParams:
+  usuarioId: "{{usuarioId}}"
+body:
+  type: json
+  content: |-
+    {
+      "cantidad": 300,
+      "caducidad": "2026-12-20"
+    }
+order: 2000

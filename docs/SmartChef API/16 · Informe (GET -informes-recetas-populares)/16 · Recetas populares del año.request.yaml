@@ -1,0 +1,8 @@
+$kind: http-request
+description: 200, DTO RecetaPopularDto
+url: "{{baseUrl}}/informes/recetas-populares?desde=2026-01-01&hasta=2026-12-31"
+method: GET
+queryParams:
+  desde: 2026-01-01
+  hasta: 2026-12-31
+order: 1000

@@ -1,16 +1,19 @@
 package com.example.smartchef;
 
+import com.example.smartchef.dtos.response.ColeccionResponseDto;
 import com.example.smartchef.dtos.response.IngredienteResponseDto;
+import com.example.smartchef.dtos.response.RegistroComidaResponseDto;
+import com.example.smartchef.mappers.ColeccionMapper;
 import com.example.smartchef.mappers.IngredienteMapper;
-import com.example.smartchef.modelos.Categoria;
-import com.example.smartchef.modelos.Ingrediente;
-import com.example.smartchef.modelos.UnidadMedida;
+import com.example.smartchef.mappers.RegistroComidaMapper;
+import com.example.smartchef.modelos.*;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -19,6 +22,18 @@ class MapperTests {
 
     @Autowired
     private IngredienteMapper ingredienteMapper;
+
+    @Autowired
+    private ColeccionMapper coleccionMapper;
+
+    @Autowired
+    private RegistroComidaMapper registroComidaMapper;
+
+    // Una receta retirada (RN-09)
+    private final Receta retirada = Receta.builder()
+            .id(11).nombre("Gazpacho").dificultad(Dificultad.FACIL).tiempo(15).raciones(4)
+            .activa(false)
+            .build();
 
     @Test
     @DisplayName("Probar conversión de la entidad Ingrediente a IngredienteResponseDto")
@@ -39,5 +54,31 @@ class MapperTests {
         assertEquals("Aceite de Oliva", responseDto.nombre());
         assertEquals(UnidadMedida.MILILITROS, responseDto.unidadMedida());
         assertEquals(Categoria.DESPENSA, responseDto.categoria());
+    }
+
+    @Test
+    @DisplayName("RN-09 · Una receta retirada sigue saliendo en la colección, marcada con activa = false")
+    void recetaRetiradaEnColeccion() {
+        Coleccion favoritas = Coleccion.builder().id(1).nombre("Favoritas").build();
+        favoritas.getRecetas().add(retirada);
+
+        ColeccionResponseDto dto = coleccionMapper.aResponseDto(favoritas);
+
+        assertEquals(1, dto.recetas().size());
+        assertEquals("Gazpacho", dto.recetas().get(0).nombre());
+        assertFalse(dto.recetas().get(0).activa());
+    }
+
+    @Test
+    @DisplayName("RN-09 · En el historial, un registro con una receta retirada la marca con recetaActiva = false")
+    void recetaRetiradaEnHistorial() {
+        RegistroComida registro = RegistroComida.builder()
+                .id(1).receta(retirada).fecha(LocalDate.now()).momento(Momento.CENA)
+                .build();
+
+        RegistroComidaResponseDto dto = registroComidaMapper.aResponseDto(registro);
+
+        assertEquals("Gazpacho", dto.recetaNombre());
+        assertFalse(dto.recetaActiva());
     }
 }

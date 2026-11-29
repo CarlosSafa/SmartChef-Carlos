@@ -1,0 +1,17 @@
+$kind: http-request
+description: "201 (relación opcional: sin receta)"
+url: "{{baseUrl}}/registros?usuarioId={{usuarioId}}"
+method: POST
+headers:
+  Content-Type: application/json
+queryParams:
+  usuarioId: "{{usuarioId}}"
+body:
+  type: json
+  content: |-
+    {
+      "descripcion": "Menú del día en el trabajo",
+      "fecha": "2026-01-15",
+      "momento": "COMIDA"
+    }
+order: 2000

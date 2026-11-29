@@ -1,0 +1,7 @@
+# Use this workspace to collaborate
+workspace:
+  id: 76e80e07-a71f-4612-84c5-1ce1eefd111f
+
+localResources:
+  collections:
+    - ../docs/SmartChef API

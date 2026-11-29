@@ -12,6 +12,7 @@ public record RecetaDetalleResponseDto(
         Dificultad dificultad,
         Integer tiempo,
         Integer raciones,
+        Boolean activa,          // RN-09: false si la receta está retirada
         BigDecimal costePorRacion,
         BigDecimal caloriasPorRacion,
         List<RecetaIngredienteResponseDto> ingredientes,

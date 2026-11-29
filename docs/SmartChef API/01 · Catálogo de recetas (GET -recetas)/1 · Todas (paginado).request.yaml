@@ -1,0 +1,8 @@
+$kind: http-request
+description: 200. Q6 paginación + Q7 Specification
+url: "{{baseUrl}}/recetas?page=0&size=10"
+method: GET
+queryParams:
+  page: "0"
+  size: "10"
+order: 1000

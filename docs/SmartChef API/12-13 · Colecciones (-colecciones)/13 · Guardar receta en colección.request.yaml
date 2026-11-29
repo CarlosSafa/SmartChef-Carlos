@@ -1,0 +1,7 @@
+$kind: http-request
+description: 200 (crea la colección si no existe)
+url: "{{baseUrl}}/colecciones/Favoritas/recetas/4?usuarioId={{usuarioId}}"
+method: PUT
+queryParams:
+  usuarioId: "{{usuarioId}}"
+order: 2000

@@ -68,7 +68,7 @@ Hay dos formas, y las dos llaman a las **mismas URL**:
 | `servicios/ListaCompraServiceTest` | RN-05: escala a las raciones, resta la despensa y suma a la línea que ya estaba; RN-06: al cerrar, lo comprado pasa a la despensa | No |
 | `servicios/RegistroServiceTest` | RN-07: un registro por día y momento; comida libre sin descripción; si falla no se guarda nada | No |
 | `SmartChefApplicationTests` | Cada consulta de los repositorios contra PostgreSQL (una por endpoint) | Sí |
-| `MapperTests` | Conversión de entidad a DTO con MapStruct | Sí |
+| `MapperTests` | Conversión de entidad a DTO con MapStruct; RN-09: una receta retirada sale en colecciones e historial marcada como retirada | Sí |
 | `DtoValidationTests` | Validaciones de los DTO de entrada | No |
 
 ## Consultas de los repositorios

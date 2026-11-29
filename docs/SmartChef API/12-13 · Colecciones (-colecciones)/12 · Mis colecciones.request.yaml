@@ -1,0 +1,7 @@
+$kind: http-request
+description: "200"
+url: "{{baseUrl}}/colecciones?usuarioId={{usuarioId}}"
+method: GET
+queryParams:
+  usuarioId: "{{usuarioId}}"
+order: 1000

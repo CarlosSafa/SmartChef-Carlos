@@ -1,0 +1,7 @@
+$kind: http-request
+description: 200, la que caduca antes primero
+url: "{{baseUrl}}/despensa?usuarioId={{usuarioId}}"
+method: GET
+queryParams:
+  usuarioId: "{{usuarioId}}"
+order: 1000

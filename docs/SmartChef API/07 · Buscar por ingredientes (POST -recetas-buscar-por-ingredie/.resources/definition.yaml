@@ -1,0 +1,3 @@
+$kind: collection
+name: 07 · Buscar por ingredientes (POST /recetas/buscar-por-ingredientes)
+order: 7000
