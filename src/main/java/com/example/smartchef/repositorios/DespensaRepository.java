@@ -5,6 +5,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
 
@@ -21,4 +22,9 @@ public interface DespensaRepository extends JpaRepository<Despensa, Integer> {
     @Query("SELECT d.ingrediente.id FROM Despensa d " +
             "WHERE d.usuario.id = :usuarioId AND (d.caducidad IS NULL OR d.caducidad >= CURRENT_DATE)")
     List<Integer> findIngredientesSinCaducar(@Param("usuarioId") Integer usuarioId);
+
+    // 10. RN-05: cuánto tengo de un ingrediente en la despensa (0 si no lo tengo)
+    @Query("SELECT COALESCE(SUM(d.cantidad), 0) FROM Despensa d " +
+            "WHERE d.usuario.id = :usuarioId AND d.ingrediente.id = :ingredienteId")
+    BigDecimal cantidadEnDespensa(@Param("usuarioId") Integer usuarioId, @Param("ingredienteId") Integer ingredienteId);
 }

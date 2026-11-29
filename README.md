@@ -49,8 +49,8 @@ Hay dos formas, y las dos llaman a las **mismas URL**:
 | 7 | POST | `/api/v1/recetas/buscar-por-ingredientes?usuarioId=` | ✅ | `RecetaService.buscarPorIngredientes` | `RecetaControllerTest` (200) · `RecetaServiceTest` (usa la despensa) |
 | 8 | GET | `/api/v1/despensa` | ✅ | `DespensaService.listar` | `DespensaControllerTest` (200) |
 | 9 | PUT | `/api/v1/despensa/{ingredienteId}` | ✅ | `DespensaService.guardar` | `DespensaControllerTest` (200, 204, 400, 404) |
-| 10 | POST | `/api/v1/listas-compra/desde-receta` | ⏳ | | |
-| 11 | PATCH | `/api/v1/listas-compra/{id}/cerrar` | ⏳ | | |
+| 10 | POST | `/api/v1/listas-compra/desde-receta?usuarioId=` | ✅ | `ListaCompraService.anadirDesdeReceta` | `ListaCompraControllerTest` (200, 400) · `ListaCompraServiceTest` (escala, resta despensa, agrupa) |
+| 11 | PATCH | `/api/v1/listas-compra/{id}/cerrar?usuarioId=` | ✅ | `ListaCompraService.cerrar` | `ListaCompraControllerTest` (200, 403, 409) · `ListaCompraServiceTest` (pasa lo comprado a la despensa) |
 | 12 | GET | `/api/v1/colecciones` | ✅ | `ColeccionService.listar` | `ColeccionControllerTest` (200) |
 | 13 | PUT | `/api/v1/colecciones/{nombre}/recetas/{recetaId}` | ✅ | `ColeccionService.guardarReceta` | `ColeccionControllerTest` (200, 409) |
 | 14 | POST | `/api/v1/registros` | ✅ | `RegistroService.registrar` | `RegistroControllerTest` (201, 400, 409) · `RegistroServiceTest` (409, 422) |
@@ -65,6 +65,7 @@ Hay dos formas, y las dos llaman a las **mismas URL**:
 |---|---|---|
 | `controladores/*ControllerTest` | Cada endpoint por su URL: ruta, código HTTP y JSON de respuesta (`@WebMvcTest`) | No |
 | `servicios/RecetaServiceTest` | RN-01: pasos sin huecos e ingredientes sin repetir; RN-04: sin lista busca con la despensa; RN-10: solo el autor o un ADMIN cambian la receta; RN-09: retirar no borra, pone `activa = false` | No |
+| `servicios/ListaCompraServiceTest` | RN-05: escala a las raciones, resta la despensa y suma a la línea que ya estaba; RN-06: al cerrar, lo comprado pasa a la despensa | No |
 | `servicios/RegistroServiceTest` | RN-07: un registro por día y momento; comida libre sin descripción; si falla no se guarda nada | No |
 | `SmartChefApplicationTests` | Cada consulta de los repositorios contra PostgreSQL (una por endpoint) | Sí |
 | `MapperTests` | Conversión de entidad a DTO con MapStruct | Sí |
@@ -83,6 +84,9 @@ Todas las consultas se usan desde algún servicio.
 | Q1 Derivada | `findByNombreContainingIgnoreCase` | `IngredienteRepository` | Endpoint 6 | `endpoint6_catalogoIngredientes` |
 | Q1 Derivada | `findByUsuarioIdOrderByCaducidadAsc` | `DespensaRepository` | Endpoint 8 | `endpoints8y9_despensa` |
 | Q1 Derivada | `findByUsuarioIdAndIngredienteId` | `DespensaRepository` | Endpoint 9 | `endpoints8y9_despensa` |
+| Q1 Derivada | `findByUsuarioIdAndEstado` (RN-05: la lista abierta) | `ListaCompraRepository` | Endpoints 10 y 11 | `endpoints10y11_listaCompra` |
+| Q1 Derivada | `findByListaId`, `findByListaIdAndIngredienteId`, `findByListaIdAndCompradaTrue` | `LineaListaCompraRepository` | Endpoints 10 y 11 | `endpoints10y11_listaCompra` |
+| Q2 JPQL (`SUM` + `COALESCE`) | `cantidadEnDespensa` (RN-05: cuánto tengo en casa) | `DespensaRepository` | Endpoint 10 | `endpoints10y11_listaCompra` |
 | Q1 Derivada | `findByUsuarioId` | `ColeccionRepository` | Endpoint 12 | `endpoints12y13_colecciones` |
 | Q1 Derivada | `findByUsuarioIdAndNombreIgnoreCase` | `ColeccionRepository` | Endpoint 13 | `endpoints12y13_colecciones` |
 | Q1 Derivada | `existsByUsuarioIdAndFechaAndMomento` | `RegistroComidaRepository` | Endpoint 14 | `endpoint14_registroDuplicado` |
@@ -102,7 +106,7 @@ Pendiente: Q4 (`@Modifying`, irá con la tarea programada).
 - **Relaciones N:M sin datos propios** (`colecciones_recetas`, `usuarios_preferencias`, `ingredientes_preferencias`): se mapean con `@ManyToMany` + `@JoinTable`, **sin clase intermedia**.
 - **Relaciones N:M con datos propios** (`recetas_ingredientes` guarda la cantidad; `despensas` guarda la cantidad y la caducidad): necesitan entidad, porque `@ManyToMany` no puede guardar columnas extra. El enunciado lo indica así: *"Receta–ingrediente es N:M con atributos (cantidad)"*. Tienen su propio `id` (más un `UNIQUE` en la pareja), así que no necesitan una clase Id aparte.
 - **Preferencias como tabla** (`preferencias`) y no como columnas: así se puede añadir una nueva (por ejemplo SIN_LACTOSA) insertando una fila. Un ingrediente se relaciona con las preferencias que cumple, y una receta cumple una preferencia si todos sus ingredientes la cumplen (RN-02).
-- **Enums** (`Rol`, `Dificultad`, `UnidadMedida`, `Categoria`, `Momento`, `TipoNotificacion`, `RecursoNotificacion`) guardados como texto con `@Enumerated(EnumType.STRING)` y un `CHECK` en la base de datos.
+- **Enums** (`Rol`, `Dificultad`, `UnidadMedida`, `Categoria`, `Momento`, `EstadoLista`, `TipoNotificacion`, `RecursoNotificacion`) guardados como texto con `@Enumerated(EnumType.STRING)` y un `CHECK` en la base de datos.
 - **Informes y datos concretos:** se devuelven como DTO (`RecetaPopularDto`, `InformeRecetasPopularesDto`) construidos en la consulta con `SELECT new`, nunca como entidades ni `Object[]`.
 - **Detalle de receta:** solo se cargan los ingredientes con `@EntityGraph`, porque cargar varias `List` a la vez provoca `MultipleBagFetchException`. Los pasos se cargan aparte, ordenados con `@OrderBy("numero")`.
 - **Calorías y precio** de un ingrediente se guardan por unidad de medida (gramo, ml o unidad). El precio usa `NUMERIC(10,4)` porque un gramo puede costar 0,0025 €. El coste y las calorías de una receta se calculan: cantidad × valor, sumado y dividido entre las raciones.

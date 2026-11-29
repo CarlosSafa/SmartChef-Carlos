@@ -28,6 +28,8 @@ class SmartChefApplicationTests {
     @Autowired private ColeccionRepository coleccionRepository;
     @Autowired private DespensaRepository despensaRepository;
     @Autowired private IngredienteRepository ingredienteRepository;
+    @Autowired private LineaListaCompraRepository lineaListaCompraRepository;
+    @Autowired private ListaCompraRepository listaCompraRepository;
     @Autowired private RecetaRepository recetaRepository;
     @Autowired private RegistroComidaRepository registroComidaRepository;
     @Autowired private UsuarioRepository usuarioRepository;
@@ -188,6 +190,29 @@ class SmartChefApplicationTests {
         assertEquals(2, despensa.size());
         assertEquals("Pan de prueba", despensa.get(0).getIngrediente().getNombre(), "El que caduca antes va primero");
         assertTrue(despensaRepository.findByUsuarioIdAndIngredienteId(usuario.getId(), leche.getId()).isPresent());
+    }
+
+    @Test
+    @DisplayName("Endpoints 10 y 11 · /listas-compra · lista abierta (Q1), líneas compradas y cantidad en la despensa (Q2)")
+    void endpoints10y11_listaCompra() {
+        Usuario usuario = crearUsuario("Lucia", Rol.USUARIO);
+        Ingrediente arroz = crearIngrediente("Arroz de prueba");
+        Ingrediente pollo = crearIngrediente("Pollo de prueba");
+        despensaRepository.save(Despensa.builder().usuario(usuario).ingrediente(arroz)
+                .cantidad(new BigDecimal("300")).build());
+
+        ListaCompra lista = listaCompraRepository.save(ListaCompra.builder().usuario(usuario).build());
+        lineaListaCompraRepository.save(LineaListaCompra.builder().lista(lista).ingrediente(arroz)
+                .cantidad(new BigDecimal("200")).comprada(true).build());
+        lineaListaCompraRepository.save(LineaListaCompra.builder().lista(lista).ingrediente(pollo)
+                .cantidad(new BigDecimal("500")).build());
+
+        assertTrue(listaCompraRepository.findByUsuarioIdAndEstado(usuario.getId(), EstadoLista.ABIERTA).isPresent());
+        assertEquals(2, lineaListaCompraRepository.findByListaId(lista.getId()).size());
+        assertTrue(lineaListaCompraRepository.findByListaIdAndIngredienteId(lista.getId(), pollo.getId()).isPresent());
+        assertEquals(1, lineaListaCompraRepository.findByListaIdAndCompradaTrue(lista.getId()).size(), "Solo el arroz está comprado");
+        assertEquals(0, new BigDecimal("300").compareTo(despensaRepository.cantidadEnDespensa(usuario.getId(), arroz.getId())));
+        assertEquals(0, BigDecimal.ZERO.compareTo(despensaRepository.cantidadEnDespensa(usuario.getId(), pollo.getId())), "Sin pollo en casa: 0");
     }
 
     @Test
