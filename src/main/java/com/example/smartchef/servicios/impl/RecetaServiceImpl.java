@@ -4,6 +4,7 @@ import com.example.smartchef.dtos.request.RecetaCreacionDto;
 import com.example.smartchef.dtos.request.RecetaIngredienteRequestDto;
 import com.example.smartchef.dtos.request.RecetaModificacionDto;
 import com.example.smartchef.dtos.response.RecetaDetalleResponseDto;
+import com.example.smartchef.dtos.response.RecetaTarjetaDto;
 import com.example.smartchef.excepciones.AccesoDenegadoException;
 import com.example.smartchef.excepciones.RecursoNoEncontradoException;
 import com.example.smartchef.excepciones.ReglaNegocioException;
@@ -19,13 +20,14 @@ import com.example.smartchef.repositorios.DespensaRepository;
 import com.example.smartchef.repositorios.IngredienteRepository;
 import com.example.smartchef.repositorios.RecetaCoincidenciaView;
 import com.example.smartchef.repositorios.RecetaRepository;
-import com.example.smartchef.repositorios.RecetaTarjetaView;
+import com.example.smartchef.repositorios.RecetaSpecifications;
 import com.example.smartchef.repositorios.UsuarioRepository;
 import com.example.smartchef.servicios.RecetaService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -47,19 +49,28 @@ public class RecetaServiceImpl implements RecetaService {
     private final RecetaMapper recetaMapper;
 
     @Override
-    public Page<RecetaTarjetaView> listar(String nombre, List<Dificultad> dificultades, Integer tiempoMax,
+    public Page<RecetaTarjetaDto> listar(String nombre, List<Dificultad> dificultades, Integer tiempoMax,
                                           List<String> preferencias, Integer usuarioId, Pageable pageable) {
         // RN-03: si la búsqueda no indica preferencias, se usan las guardadas en el perfil del usuario
         if (preferencias == null) {
             preferencias = usuarioRepository.findNombresPreferencias(usuarioId);
         }
 
-        return recetaRepository.buscarCatalogo(nombre, dificultades, tiempoMax,
-                preferencias.contains("VEGETARIANO"),
-                preferencias.contains("SIN_GLUTEN"),
-                preferencias.contains("RAPIDO"),
-                preferencias.contains("ECONOMICO"),
-                pageable);
+        // RN-03: las recetas que no cumplen una preferencia se quitan del resultado
+        List<Integer> recetasQuitadas = new ArrayList<>();
+        if (preferencias.contains("VEGETARIANO")) {
+            recetasQuitadas.addAll(recetaRepository.findRecetasQueNoCumplen("VEGETARIANO"));
+        }
+        if (preferencias.contains("SIN_GLUTEN")) {
+            recetasQuitadas.addAll(recetaRepository.findRecetasQueNoCumplen("SIN_GLUTEN"));
+        }
+        if (preferencias.contains("ECONOMICO")) {
+            recetasQuitadas.addAll(recetaRepository.findRecetasCaras());
+        }
+
+        Specification<Receta> filtro = RecetaSpecifications.conFiltros(nombre, dificultades, tiempoMax,
+                preferencias.contains("RAPIDO"), recetasQuitadas);
+        return recetaRepository.findAll(filtro, pageable).map(recetaMapper::aTarjeta);
     }
 
     @Override
@@ -74,10 +85,10 @@ public class RecetaServiceImpl implements RecetaService {
 
         // RN-02: las preferencias se calculan, no se guardan a mano
         List<String> preferencias = new ArrayList<>();
-        if (recetaRepository.contarIngredientesSinPreferencia(id, "VEGETARIANO") == 0) {
+        if (!recetaRepository.findRecetasQueNoCumplen("VEGETARIANO").contains(id)) {
             preferencias.add("VEGETARIANO");
         }
-        if (recetaRepository.contarIngredientesSinPreferencia(id, "SIN_GLUTEN") == 0) {
+        if (!recetaRepository.findRecetasQueNoCumplen("SIN_GLUTEN").contains(id)) {
             preferencias.add("SIN_GLUTEN");
         }
         if (receta.getTiempo() <= 30) {

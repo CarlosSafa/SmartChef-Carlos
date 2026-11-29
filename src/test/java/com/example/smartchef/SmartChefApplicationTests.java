@@ -10,6 +10,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
@@ -80,16 +81,15 @@ class SmartChefApplicationTests {
     }
 
     @Test
-    @DisplayName("Endpoint 1 · GET /recetas · catálogo JPQL con proyección RecetaTarjetaView (Q2, Q5, Q6)")
+    @DisplayName("Endpoint 1 · GET /recetas · filtros con Specification y paginación (Q7, Q6)")
     void endpoint1_catalogoConFiltros() {
         crearReceta("Tortilla de prueba", Dificultad.MEDIA, 25);
         crearReceta("Tortilla rápida de prueba", Dificultad.FACIL, 10);
         Receta retirada = crearReceta("Tortilla retirada de prueba", Dificultad.FACIL, 5);
         retirada.setActiva(false);
 
-        Page<RecetaTarjetaView> pagina = recetaRepository
-                .buscarCatalogo("TORTILLA", List.of(Dificultad.FACIL, Dificultad.MEDIA, Dificultad.DIFICIL), 20,
-                        false, false, false, false, PageRequest.of(0, 5));
+        Specification<Receta> filtro = RecetaSpecifications.conFiltros("TORTILLA", null, 20, false, List.of());
+        Page<Receta> pagina = recetaRepository.findAll(filtro, PageRequest.of(0, 5));
 
         System.out.println("Endpoint 1 -> recetas encontradas:");
         pagina.forEach(r -> System.out.println("  " + r.getNombre() + " (" + r.getTiempo() + " min)"));
@@ -139,20 +139,13 @@ class SmartChefApplicationTests {
         anadirIngrediente(trufada, trufa);
         recetaRepository.flush();
 
-        List<Dificultad> todas = List.of(Dificultad.FACIL, Dificultad.MEDIA, Dificultad.DIFICIL);
-        Page<RecetaTarjetaView> vegetarianas = recetaRepository.buscarCatalogo("ensalada", todas, 10000,
-                true, false, false, false, PageRequest.of(0, 10));
-        Page<RecetaTarjetaView> economicas = recetaRepository.buscarCatalogo("de prueba", todas, 10000,
-                false, false, false, true, PageRequest.of(0, 10));
+        List<Integer> noVegetarianas = recetaRepository.findRecetasQueNoCumplen("VEGETARIANO");
+        List<Integer> caras = recetaRepository.findRecetasCaras();
 
-        System.out.println("RN-03 -> vegetarianas:");
-        vegetarianas.forEach(r -> System.out.println("  " + r.getNombre()));
-
-        assertEquals(0, recetaRepository.contarIngredientesSinPreferencia(vegetal.getId(), "VEGETARIANO"), "RN-02: es vegetariana");
-        assertEquals(1, recetaRepository.contarIngredientesSinPreferencia(conPollo.getId(), "VEGETARIANO"), "RN-02: el pollo no lo es");
-        assertTrue(vegetarianas.getContent().stream().noneMatch(r -> r.getNombre().equals("Ensalada con pollo de prueba")));
-        assertTrue(vegetarianas.getContent().stream().anyMatch(r -> r.getNombre().equals("Ensalada vegetal de prueba")));
-        assertTrue(economicas.getContent().stream().noneMatch(r -> r.getNombre().equals("Ensalada trufada de prueba")), "25 € por ración");
+        assertTrue(noVegetarianas.contains(conPollo.getId()), "El pollo no es vegetariano");
+        assertFalse(noVegetarianas.contains(vegetal.getId()), "Solo lleva lechuga: es vegetariana");
+        assertTrue(caras.contains(trufada.getId()), "25 € por ración");
+        assertFalse(caras.contains(vegetal.getId()), "0,25 € por ración");
         assertTrue(usuarioRepository.findNombresPreferencias(5).contains("RAPIDO"), "Julián tiene RAPIDO en su perfil (data.sql)");
     }
 

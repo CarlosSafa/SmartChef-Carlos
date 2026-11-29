@@ -4,9 +4,9 @@ import com.example.smartchef.dtos.request.BusquedaIngredientesRequestDto;
 import com.example.smartchef.dtos.request.RecetaCreacionDto;
 import com.example.smartchef.dtos.request.RecetaModificacionDto;
 import com.example.smartchef.dtos.response.RecetaDetalleResponseDto;
+import com.example.smartchef.dtos.response.RecetaTarjetaDto;
 import com.example.smartchef.modelos.Dificultad;
 import com.example.smartchef.repositorios.RecetaCoincidenciaView;
-import com.example.smartchef.repositorios.RecetaTarjetaView;
 import com.example.smartchef.servicios.RecetaService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -29,14 +29,13 @@ public class RecetaController {
     private final RecetaService recetaService;
 
     // 1. GET /api/v1/recetas?nombre=tort&dificultad=FACIL&tiempoMax=30&page=0&size=10  (público)
-    // Si no mandan un filtro, se usa un valor que deja pasar todo: nombre "" (todas lo contienen),
-    // las 3 dificultades y un tiempo máximo muy alto.
+    // Todos los filtros son opcionales.
     // RN-03: ?usuarioId=5 aplica las preferencias de su perfil; ?preferencias=VEGETARIANO pide otras;
     // ?preferencias= (vacío) busca sin preferencias
     @GetMapping
-    public Page<RecetaTarjetaView> listar(@RequestParam(defaultValue = "") String nombre,
-                                          @RequestParam(defaultValue = "FACIL,MEDIA,DIFICIL") List<Dificultad> dificultad,
-                                          @RequestParam(defaultValue = "10000") Integer tiempoMax,
+    public Page<RecetaTarjetaDto> listar(@RequestParam(required = false) String nombre,
+                                         @RequestParam(required = false) List<Dificultad> dificultad,
+                                         @RequestParam(required = false) Integer tiempoMax,
                                           @RequestParam(required = false) List<String> preferencias,
                                           @RequestParam(required = false) Integer usuarioId,
                                           @PageableDefault(size = 10) Pageable pageable) {

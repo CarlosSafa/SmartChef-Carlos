@@ -77,9 +77,10 @@ Todas las consultas se usan desde algún servicio.
 
 | Formato | Consulta | Repositorio | La usa | Test |
 |---|---|---|---|---|
-| Q2 JPQL (subconsultas `NOT IN` y `SUM`) | `buscarCatalogo` (RN-09 solo activas; RN-03 vegetariana, sin gluten, rápida, económica) | `RecetaRepository` | Endpoint 1 | `endpoint1_catalogoConFiltros`, `endpoints1y2_preferencias` |
+| Q7 Specification | `RecetaSpecifications.conFiltros` (filtros opcionales; RN-09 solo activas; RN-03 preferencias) | `RecetaRepository` | Endpoint 1 | `endpoint1_catalogoConFiltros` |
+| Q2 JPQL (subconsulta `NOT IN`) | `findRecetasQueNoCumplen` (RN-02 y RN-03: vegetariana / sin gluten) | `RecetaRepository` | Endpoints 1 y 2 | `endpoints1y2_preferencias` |
+| Q2 JPQL (`JOIN` + `SUM` + `GROUP BY` + `HAVING`) | `findRecetasCaras` (RN-03: económica) | `RecetaRepository` | Endpoint 1 | `endpoints1y2_preferencias` |
 | Q2 JPQL (`JOIN`) | `findNombresPreferencias` (RN-03: preferencias del perfil) | `UsuarioRepository` | Endpoint 1 | `endpoints1y2_preferencias` |
-| Q2 JPQL (`COUNT` + `NOT IN`) | `contarIngredientesSinPreferencia` (RN-02: vegetariana / sin gluten) | `RecetaRepository` | Endpoint 2 | `endpoints1y2_preferencias` |
 | Q3 Nativa (`DATE_TRUNC`) | `calcularLunes` (lunes de la semana) | `RegistroComidaRepository` | Endpoint 15 | `endpoint15_calcularLunes` |
 | Q3 Nativa (`GROUP BY` + `HAVING`, `CASE`, `STRING_AGG`) | `buscarPorIngredientes` (RN-04: más del 50 %, ordenadas por porcentaje, con los que faltan) | `RecetaRepository` | Endpoint 7 | `endpoint7_buscarPorIngredientes` |
 | Q5 Proyección por interfaz | `RecetaCoincidenciaView` (resultado de la nativa) | `RecetaRepository` | Endpoint 7 | `endpoint7_buscarPorIngredientes` |
@@ -95,7 +96,6 @@ Todas las consultas se usan desde algún servicio.
 | Q1 Derivada | `existsByUsuarioIdAndFechaAndMomento` | `RegistroComidaRepository` | Endpoint 14 | `endpoint14_registroDuplicado` |
 | Q2 JPQL (JOIN + SUM) | `sumarCalorias`, `sumarCoste` (RN-02) | `RecetaRepository` | Endpoint 2 | `endpoint2_detalleReceta` |
 | Q5 Proyección `SELECT new` a DTO | `findCaloriasPorDia` → `ResumenDiaDto` | `RegistroComidaRepository` | Endpoint 15 | `endpoint15_semanaConCalorias` |
-| Q5 Proyección por interfaz | `RecetaTarjetaView` (tarjeta del catálogo) | `RecetaRepository` | Endpoint 1 | `endpoint1_catalogoConFiltros` |
 | Q2 JPQL (JOIN + COUNT + GROUP BY) | `findRecetasMasCocinadas` | `RecetaRepository` | Endpoint 16 | `endpoint16_informeRecetasPopulares` |
 | Q2 JPQL (JOIN + COUNT + GROUP BY) | `findRecetasMasGuardadas` | `ColeccionRepository` | Endpoint 16 | `endpoint16_informeRecetasPopulares` |
 | Q5 Proyección `SELECT new` a DTO | `RecetaPopularDto` en las dos consultas del informe | `RecetaRepository`, `ColeccionRepository` | Endpoint 16 | `endpoint16_informeRecetasPopulares` |

@@ -3,6 +3,7 @@ package com.example.smartchef.mappers;
 import com.example.smartchef.dtos.request.RecetaCreacionDto;
 import com.example.smartchef.dtos.request.RecetaModificacionDto;
 import com.example.smartchef.dtos.response.RecetaDetalleResponseDto;
+import com.example.smartchef.dtos.response.RecetaTarjetaDto;
 import com.example.smartchef.modelos.Receta;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
@@ -32,12 +33,8 @@ public interface RecetaMapper {
     @Mapping(target = "actualizadoEn", ignore = true)
     void actualizar(@MappingTarget Receta destino, RecetaModificacionDto peticion);
 
-    // Versión corta (la usa ColeccionMapper para listar las recetas de una colección)
-    @Mapping(target = "costePorRacion", ignore = true)
-    @Mapping(target = "caloriasPorRacion", ignore = true)
-    @Mapping(target = "ingredientes", ignore = true)
-    @Mapping(target = "preferencias", ignore = true)
-    RecetaDetalleResponseDto aDetalleDto(Receta receta);
+    // Endpoints 1 y 12: la tarjeta de una receta (catálogo y colecciones)
+    RecetaTarjetaDto aTarjeta(Receta receta);
 
     // Versión completa (endpoint 2): el coste y las calorías por ración los calcula el servicio.
     // Los ingredientes y los pasos los convierte MapStruct solo con los otros mappers (uses = ...)

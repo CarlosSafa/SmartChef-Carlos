@@ -1,12 +1,12 @@
 package com.example.smartchef.controladores;
 
 import com.example.smartchef.dtos.response.RecetaDetalleResponseDto;
+import com.example.smartchef.dtos.response.RecetaTarjetaDto;
 import com.example.smartchef.excepciones.AccesoDenegadoException;
 import com.example.smartchef.excepciones.RecursoNoEncontradoException;
 import com.example.smartchef.excepciones.ReglaNegocioException;
 import com.example.smartchef.modelos.Dificultad;
 import com.example.smartchef.repositorios.RecetaCoincidenciaView;
-import com.example.smartchef.repositorios.RecetaTarjetaView;
 import com.example.smartchef.servicios.RecetaService;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -56,14 +56,7 @@ class RecetaControllerTest {
     @Test
     @DisplayName("Endpoint 1 · GET /api/v1/recetas?nombre=tort → 200 con la página de recetas")
     void endpoint1_catalogo() throws Exception {
-        // Una tarjeta de receta de ejemplo (la proyección es una interfaz: aquí la rellenamos a mano)
-        RecetaTarjetaView tarjeta = new RecetaTarjetaView() {
-            public Integer getId() { return 1; }
-            public String getNombre() { return "Tortilla"; }
-            public Dificultad getDificultad() { return Dificultad.FACIL; }
-            public Integer getTiempo() { return 25; }
-            public Integer getRaciones() { return 4; }
-        };
+        RecetaTarjetaDto tarjeta = new RecetaTarjetaDto(1, "Tortilla", Dificultad.FACIL, 25, 4, true);
         given(recetaService.listar(any(), any(), any(), any(), any(), any())).willReturn(new PageImpl<>(List.of(tarjeta)));
 
         mockMvc.perform(get("/api/v1/recetas").param("nombre", "tort"))

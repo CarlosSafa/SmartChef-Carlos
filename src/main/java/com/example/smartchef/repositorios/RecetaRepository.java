@@ -1,12 +1,10 @@
 package com.example.smartchef.repositorios;
 
 import com.example.smartchef.dtos.response.RecetaPopularDto;
-import com.example.smartchef.modelos.Dificultad;
 import com.example.smartchef.modelos.Receta;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -15,41 +13,19 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 
-public interface RecetaRepository extends JpaRepository<Receta, Integer> {
+public interface RecetaRepository extends JpaRepository<Receta, Integer>, JpaSpecificationExecutor<Receta> {
 
-    // 1. Catálogo (Q2 JPQL + Q5 proyección por interfaz + Q6 paginación)
-    // Recetas activas (RN-09) con el nombre, las dificultades y el tiempo pedidos.
-    // RN-03: cada preferencia que llega a true añade su condición; si llega a false, no filtra nada
-    //  - vegetariana / sin gluten: la receta no tiene ningún ingrediente sin esa preferencia
-    //  - rápida: 30 minutos o menos
-    //  - económica: coste total de los ingredientes <= 2,50 € por ración
-    @Query("SELECT r.id AS id, r.nombre AS nombre, r.dificultad AS dificultad, r.tiempo AS tiempo, r.raciones AS raciones " +
-            "FROM Receta r " +
-            "WHERE r.activa = true " +
-            "AND LOWER(r.nombre) LIKE LOWER(CONCAT('%', :nombre, '%')) " +
-            "AND r.dificultad IN :dificultades " +
-            "AND r.tiempo <= :tiempoMax " +
-            "AND (:vegetariana = false OR r.id NOT IN (SELECT ri.receta.id FROM RecetaIngrediente ri WHERE ri.ingrediente.id NOT IN " +
-            "     (SELECT i.id FROM Ingrediente i JOIN i.preferencias p WHERE p.nombre = 'VEGETARIANO'))) " +
-            "AND (:sinGluten = false OR r.id NOT IN (SELECT ri.receta.id FROM RecetaIngrediente ri WHERE ri.ingrediente.id NOT IN " +
-            "     (SELECT i.id FROM Ingrediente i JOIN i.preferencias p WHERE p.nombre = 'SIN_GLUTEN'))) " +
-            "AND (:rapida = false OR r.tiempo <= 30) " +
-            "AND (:economica = false OR (SELECT SUM(ri.cantidad * i.precio) FROM RecetaIngrediente ri JOIN ri.ingrediente i " +
-            "     WHERE ri.receta.id = r.id) <= 2.50 * r.raciones)")
-    Page<RecetaTarjetaView> buscarCatalogo(@Param("nombre") String nombre,
-                                           @Param("dificultades") List<Dificultad> dificultades,
-                                           @Param("tiempoMax") Integer tiempoMax,
-                                           @Param("vegetariana") boolean vegetariana,
-                                           @Param("sinGluten") boolean sinGluten,
-                                           @Param("rapida") boolean rapida,
-                                           @Param("economica") boolean economica,
-                                           Pageable pageable);
-
-    // 2. RN-02: cuántos ingredientes de la receta NO cumplen una preferencia (0 = la receta la cumple) (Q2)
-    @Query("SELECT COUNT(ri) FROM RecetaIngrediente ri " +
-            "WHERE ri.receta.id = :recetaId AND ri.ingrediente.id NOT IN " +
+    // 1 y 2. RN-02 / RN-03: ids de las recetas que NO cumplen una preferencia,
+    // porque tienen algún ingrediente sin ella (Q2 JPQL con subconsulta)
+    @Query("SELECT DISTINCT ri.receta.id FROM RecetaIngrediente ri WHERE ri.ingrediente.id NOT IN " +
             "(SELECT i.id FROM Ingrediente i JOIN i.preferencias p WHERE p.nombre = :preferencia)")
-    long contarIngredientesSinPreferencia(@Param("recetaId") Integer recetaId, @Param("preferencia") String preferencia);
+    List<Integer> findRecetasQueNoCumplen(@Param("preferencia") String preferencia);
+
+    // 1. RN-03: ids de las recetas que cuestan más de 2,50 € por ración (Q2 JOIN + SUM + GROUP BY + HAVING)
+    @Query("SELECT r.id FROM Receta r JOIN r.ingredientes ri JOIN ri.ingrediente i " +
+            "GROUP BY r.id, r.raciones " +
+            "HAVING SUM(ri.cantidad * i.precio) > 2.50 * r.raciones")
+    List<Integer> findRecetasCaras();
 
     // 2. Detalle: carga la receta con sus ingredientes de una vez (Q8, evita N+1)
     @EntityGraph(attributePaths = {"ingredientes", "ingredientes.ingrediente"})

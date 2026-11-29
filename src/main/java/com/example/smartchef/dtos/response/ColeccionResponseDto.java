@@ -6,5 +6,5 @@ public record ColeccionResponseDto(
         Integer id,
         String nombre,
         Integer usuarioId,
-        List<RecetaDetalleResponseDto> recetas
+        List<RecetaTarjetaDto> recetas
 ) {}

@@ -3,9 +3,9 @@ package com.example.smartchef.servicios;
 import com.example.smartchef.dtos.request.RecetaCreacionDto;
 import com.example.smartchef.dtos.request.RecetaModificacionDto;
 import com.example.smartchef.dtos.response.RecetaDetalleResponseDto;
+import com.example.smartchef.dtos.response.RecetaTarjetaDto;
 import com.example.smartchef.modelos.Dificultad;
 import com.example.smartchef.repositorios.RecetaCoincidenciaView;
-import com.example.smartchef.repositorios.RecetaTarjetaView;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
@@ -14,7 +14,7 @@ import java.util.List;
 public interface RecetaService {
 
     // preferencias null: se usan las del perfil del usuario (RN-03)
-    Page<RecetaTarjetaView> listar(String nombre, List<Dificultad> dificultades, Integer tiempoMax,
+    Page<RecetaTarjetaDto> listar(String nombre, List<Dificultad> dificultades, Integer tiempoMax,
                                    List<String> preferencias, Integer usuarioId, Pageable pageable);
 
     RecetaDetalleResponseDto buscarPorId(Integer id);
