@@ -1,0 +1,8 @@
+$kind: http-request
+description: "200 · se usan las pedidas, no las del perfil"
+url: "{{baseUrl}}/recetas?usuarioId={{usuarioId}}&preferencias=VEGETARIANO"
+method: GET
+queryParams:
+  usuarioId: "{{usuarioId}}"
+  preferencias: "VEGETARIANO"
+order: 5000

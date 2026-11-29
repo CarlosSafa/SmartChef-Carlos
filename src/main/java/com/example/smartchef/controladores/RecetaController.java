@@ -29,13 +29,17 @@ public class RecetaController {
 
     // 1. GET /api/v1/recetas?nombre=tort&dificultad=FACIL&tiempoMax=30&page=0&size=10  (público)
     // Si no mandan un filtro, se usa un valor que deja pasar todo: nombre "" (todas lo contienen),
-    // las 3 dificultades y un tiempo máximo muy alto
+    // las 3 dificultades y un tiempo máximo muy alto.
+    // RN-03: ?usuarioId=5 aplica las preferencias de su perfil; ?preferencias=VEGETARIANO pide otras;
+    // ?preferencias= (vacío) busca sin preferencias
     @GetMapping
     public Page<RecetaTarjetaView> listar(@RequestParam(defaultValue = "") String nombre,
                                           @RequestParam(defaultValue = "FACIL,MEDIA,DIFICIL") List<Dificultad> dificultad,
                                           @RequestParam(defaultValue = "10000") Integer tiempoMax,
+                                          @RequestParam(required = false) List<String> preferencias,
+                                          @RequestParam(required = false) Integer usuarioId,
                                           @PageableDefault(size = 10) Pageable pageable) {
-        return recetaService.listar(nombre, dificultad, tiempoMax, pageable);
+        return recetaService.listar(nombre, dificultad, tiempoMax, preferencias, usuarioId, pageable);
     }
 
     // 2. GET /api/v1/recetas/3  (público)

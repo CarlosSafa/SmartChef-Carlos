@@ -54,7 +54,7 @@ class DtoValidationTests {
     @Test
     @DisplayName("RegistroComidaRequestDto con fecha futura debe fallar (RN-07)")
     void testRegistroComida_FechaFutura() {
-        RegistroComidaRequestDto dto = new RegistroComidaRequestDto(1, null, LocalDate.now().plusDays(1), Momento.CENA);
+        RegistroComidaRequestDto dto = new RegistroComidaRequestDto(1, null, LocalDate.now().plusDays(1), Momento.CENA, null);
 
         Set<ConstraintViolation<RegistroComidaRequestDto>> violations = validator.validate(dto);
         assertEquals(1, violations.size());

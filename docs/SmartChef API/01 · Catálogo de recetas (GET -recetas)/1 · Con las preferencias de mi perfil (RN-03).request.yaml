@@ -1,0 +1,7 @@
+$kind: http-request
+description: "200 · Julián: rápidas y económicas"
+url: "{{baseUrl}}/recetas?usuarioId={{usuarioId}}"
+method: GET
+queryParams:
+  usuarioId: "{{usuarioId}}"
+order: 4000

@@ -32,7 +32,7 @@ Proyecto gestionado con **Maven**.
 Hay dos formas, y las dos llaman a las **mismas URL**:
 
 1. **Tests de controlador** (`src/test/java/.../controladores`): un test por cada endpoint y cada caso de error, hechos con `@WebMvcTest` y `MockMvc`. Cada test llama a la URL real (por ejemplo `GET /api/v1/recetas/99`) y comprueba el código HTTP y el JSON de la respuesta. El nombre de cada test dice qué endpoint y qué caso prueba.
-2. **Colección de Postman** (`docs/SmartChef.postman_collection.json`): una carpeta por endpoint con el caso correcto y los de error. Se importa con *Import → File*. Las variables `baseUrl` (`http://localhost:8080/api/v1`), `usuarioId` (5, Julián) y `chefId` (2, María) se cambian en la pestaña *Variables* de la colección.
+2. **Colección de Postman** (carpeta `docs/SmartChef API`, guardada por Postman junto al proyecto): una carpeta por endpoint con el caso correcto y los de error. Las variables `baseUrl` (`http://localhost:8080/api/v1`), `usuarioId` (5, Julián) y `chefId` (2, María) se cambian en la pestaña *Variables* de la colección.
 
 > Esta entrega cubre los endpoints de negocio y sus reglas (Fase 3). La seguridad (registro, login, JWT y roles) es de la Fase 4, y las fotos, notificaciones y tareas programadas de la Fase 5. Mientras no hay login, los endpoints de un usuario reciben provisionalmente `?usuarioId=`.
 
@@ -40,8 +40,8 @@ Hay dos formas, y las dos llaman a las **mismas URL**:
 
 | # | Método | Ruta | Estado | Servicio | Test de controlador (casos) |
 |---|---|---|---|---|---|
-| 1 | GET | `/api/v1/recetas` | ✅ | `RecetaService.listar` | `RecetaControllerTest` (200) |
-| 2 | GET | `/api/v1/recetas/{id}` | ✅ | `RecetaService.buscarPorId` | `RecetaControllerTest` (200, 404) |
+| 1 | GET | `/api/v1/recetas?usuarioId=&preferencias=` | ✅ | `RecetaService.listar` (RN-03, RN-09) | `RecetaControllerTest` (200) |
+| 2 | GET | `/api/v1/recetas/{id}` | ✅ | `RecetaService.buscarPorId` (RN-02) | `RecetaControllerTest` (200, 404) |
 | 3 | POST | `/api/v1/recetas` | ✅ | `RecetaService.crear` | `RecetaControllerTest` (201, 400, 422) |
 | 4 | PUT | `/api/v1/recetas/{id}?usuarioId=` | ✅ | `RecetaService.modificar` | `RecetaControllerTest` (200, 403) |
 | 5 | DELETE | `/api/v1/recetas/{id}?usuarioId=` | ✅ | `RecetaService.retirar` | `RecetaControllerTest` (204, 403) · `RecetaServiceTest` (403, baja lógica) |
@@ -53,7 +53,7 @@ Hay dos formas, y las dos llaman a las **mismas URL**:
 | 11 | PATCH | `/api/v1/listas-compra/{id}/cerrar?usuarioId=` | ✅ | `ListaCompraService.cerrar` | `ListaCompraControllerTest` (200, 403, 409) · `ListaCompraServiceTest` (pasa lo comprado a la despensa) |
 | 12 | GET | `/api/v1/colecciones` | ✅ | `ColeccionService.listar` | `ColeccionControllerTest` (200) |
 | 13 | PUT | `/api/v1/colecciones/{nombre}/recetas/{recetaId}` | ✅ | `ColeccionService.guardarReceta` | `ColeccionControllerTest` (200, 409) |
-| 14 | POST | `/api/v1/registros` | ✅ | `RegistroService.registrar` | `RegistroControllerTest` (201, 400, 409) · `RegistroServiceTest` (409, 422) |
+| 14 | POST | `/api/v1/registros` | ✅ | `RegistroService.registrar` | `RegistroControllerTest` (201, 400, 409) · `RegistroServiceTest` (409, 422, RN-07 descontar despensa) |
 | 15 | GET | `/api/v1/registros/semana?fecha=` | ✅ | `RegistroService.semana` | `RegistroControllerTest` (200) · `RegistroServiceTest` (7 días) |
 | 16 | GET | `/api/v1/informes/recetas-populares?desde=&hasta=` | ✅ | `InformeService.recetasPopulares` | `InformeControllerTest` (200, 422) |
 
@@ -66,7 +66,7 @@ Hay dos formas, y las dos llaman a las **mismas URL**:
 | `controladores/*ControllerTest` | Cada endpoint por su URL: ruta, código HTTP y JSON de respuesta (`@WebMvcTest`) | No |
 | `servicios/RecetaServiceTest` | RN-01: pasos sin huecos e ingredientes sin repetir; RN-04: sin lista busca con la despensa; RN-10: solo el autor o un ADMIN cambian la receta; RN-09: retirar no borra, pone `activa = false` | No |
 | `servicios/ListaCompraServiceTest` | RN-05: escala a las raciones, resta la despensa y suma a la línea que ya estaba; RN-06: al cerrar, lo comprado pasa a la despensa | No |
-| `servicios/RegistroServiceTest` | RN-07: un registro por día y momento; comida libre sin descripción; si falla no se guarda nada | No |
+| `servicios/RegistroServiceTest` | RN-07: un registro por día y momento; comida libre sin descripción; si falla no se guarda nada; `descontarDespensa` resta una ración sin bajar de cero | No |
 | `SmartChefApplicationTests` | Cada consulta de los repositorios contra PostgreSQL (una por endpoint) | Sí |
 | `MapperTests` | Conversión de entidad a DTO con MapStruct; RN-09: una receta retirada sale en colecciones e historial marcada como retirada | Sí |
 | `DtoValidationTests` | Validaciones de los DTO de entrada | No |
@@ -77,7 +77,10 @@ Todas las consultas se usan desde algún servicio.
 
 | Formato | Consulta | Repositorio | La usa | Test |
 |---|---|---|---|---|
-| Q1 Derivada | `findByActivaTrueAndNombreContainingIgnoreCaseAndDificultadInAndTiempoLessThanEqual` (solo recetas activas, RN-09) | `RecetaRepository` | Endpoint 1 | `endpoint1_catalogoConFiltros` |
+| Q2 JPQL (subconsultas `NOT IN` y `SUM`) | `buscarCatalogo` (RN-09 solo activas; RN-03 vegetariana, sin gluten, rápida, económica) | `RecetaRepository` | Endpoint 1 | `endpoint1_catalogoConFiltros`, `endpoints1y2_preferencias` |
+| Q2 JPQL (`JOIN`) | `findNombresPreferencias` (RN-03: preferencias del perfil) | `UsuarioRepository` | Endpoint 1 | `endpoints1y2_preferencias` |
+| Q2 JPQL (`COUNT` + `NOT IN`) | `contarIngredientesSinPreferencia` (RN-02: vegetariana / sin gluten) | `RecetaRepository` | Endpoint 2 | `endpoints1y2_preferencias` |
+| Q3 Nativa (`DATE_TRUNC`) | `calcularLunes` (lunes de la semana) | `RegistroComidaRepository` | Endpoint 15 | `endpoint15_calcularLunes` |
 | Q3 Nativa (`GROUP BY` + `HAVING`, `CASE`, `STRING_AGG`) | `buscarPorIngredientes` (RN-04: más del 50 %, ordenadas por porcentaje, con los que faltan) | `RecetaRepository` | Endpoint 7 | `endpoint7_buscarPorIngredientes` |
 | Q5 Proyección por interfaz | `RecetaCoincidenciaView` (resultado de la nativa) | `RecetaRepository` | Endpoint 7 | `endpoint7_buscarPorIngredientes` |
 | Q2 JPQL | `findIngredientesSinCaducar` (RN-04: lo caducado no cuenta) | `DespensaRepository` | Endpoint 7 | `endpoint7_buscarPorIngredientes` |
@@ -99,7 +102,7 @@ Todas las consultas se usan desde algún servicio.
 | Q6 Paginación | `Pageable` / `Page` | `RecetaRepository`, `IngredienteRepository` | Endpoints 1 y 6 | `endpoint1_catalogoConFiltros`, `endpoint6_catalogoIngredientes` |
 | Q8 Evitar N+1 | `findById` con `@EntityGraph` | `RecetaRepository` | Endpoint 2 | `endpoint2_detalleReceta` |
 
-Pendiente: Q4 (`@Modifying`, irá con la tarea programada).
+Pendiente: Q4 (`@Modifying`, irá con la tarea programada de la Fase 5).
 
 ## Decisiones de diseño
 

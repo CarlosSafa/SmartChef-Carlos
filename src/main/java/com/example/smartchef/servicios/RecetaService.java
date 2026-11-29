@@ -13,7 +13,9 @@ import java.util.List;
 
 public interface RecetaService {
 
-    Page<RecetaTarjetaView> listar(String nombre, List<Dificultad> dificultades, Integer tiempoMax, Pageable pageable);
+    // preferencias null: se usan las del perfil del usuario (RN-03)
+    Page<RecetaTarjetaView> listar(String nombre, List<Dificultad> dificultades, Integer tiempoMax,
+                                   List<String> preferencias, Integer usuarioId, Pageable pageable);
 
     RecetaDetalleResponseDto buscarPorId(Integer id);
 

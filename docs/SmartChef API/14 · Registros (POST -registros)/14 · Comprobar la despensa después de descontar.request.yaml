@@ -1,0 +1,7 @@
+$kind: http-request
+description: "200 · huevos y patatas han bajado"
+url: "{{baseUrl}}/despensa?usuarioId={{usuarioId}}"
+method: GET
+queryParams:
+  usuarioId: "{{usuarioId}}"
+order: 7000

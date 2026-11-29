@@ -29,6 +29,7 @@ class SmartChefApplicationTests {
     @Autowired private DespensaRepository despensaRepository;
     @Autowired private IngredienteRepository ingredienteRepository;
     @Autowired private LineaListaCompraRepository lineaListaCompraRepository;
+    @Autowired private PreferenciaRepository preferenciaRepository;
     @Autowired private ListaCompraRepository listaCompraRepository;
     @Autowired private RecetaRepository recetaRepository;
     @Autowired private RegistroComidaRepository registroComidaRepository;
@@ -79,7 +80,7 @@ class SmartChefApplicationTests {
     }
 
     @Test
-    @DisplayName("Endpoint 1 · GET /recetas · consulta derivada con proyección RecetaTarjetaView (Q1, Q5, Q6)")
+    @DisplayName("Endpoint 1 · GET /recetas · catálogo JPQL con proyección RecetaTarjetaView (Q2, Q5, Q6)")
     void endpoint1_catalogoConFiltros() {
         crearReceta("Tortilla de prueba", Dificultad.MEDIA, 25);
         crearReceta("Tortilla rápida de prueba", Dificultad.FACIL, 10);
@@ -87,8 +88,8 @@ class SmartChefApplicationTests {
         retirada.setActiva(false);
 
         Page<RecetaTarjetaView> pagina = recetaRepository
-                .findByActivaTrueAndNombreContainingIgnoreCaseAndDificultadInAndTiempoLessThanEqual(
-                        "TORTILLA", List.of(Dificultad.FACIL, Dificultad.MEDIA, Dificultad.DIFICIL), 20, PageRequest.of(0, 5));
+                .buscarCatalogo("TORTILLA", List.of(Dificultad.FACIL, Dificultad.MEDIA, Dificultad.DIFICIL), 20,
+                        false, false, false, false, PageRequest.of(0, 5));
 
         System.out.println("Endpoint 1 -> recetas encontradas:");
         pagina.forEach(r -> System.out.println("  " + r.getNombre() + " (" + r.getTiempo() + " min)"));
@@ -113,6 +114,46 @@ class SmartChefApplicationTests {
         assertNotNull(encontrada.get().getCreadoEn(), "La auditoría rellena creadoEn sola (@PrePersist)");
         assertEquals(0, new BigDecimal("400").compareTo(recetaRepository.sumarCalorias(receta.getId())), "400 g x 1 caloría");
         assertEquals(0, new BigDecimal("4").compareTo(recetaRepository.sumarCoste(receta.getId())), "400 g x 0,01 €");
+    }
+
+    @Test
+    @DisplayName("Endpoints 1 y 2 · RN-02 y RN-03 · preferencias calculadas y aplicadas en el catálogo (Q2)")
+    void endpoints1y2_preferencias() {
+        Preferencia vegetariano = preferenciaRepository.findById(1).orElseThrow(); // VEGETARIANO en data.sql
+
+        Ingrediente lechuga = crearIngrediente("Lechuga de prueba");   // 0,01 € el gramo
+        lechuga.getPreferencias().add(vegetariano);
+        Ingrediente pollo = crearIngrediente("Pollo de prueba");       // no es vegetariano
+        Ingrediente trufa = ingredienteRepository.save(Ingrediente.builder()
+                .nombre("Trufa de prueba").unidadMedida(UnidadMedida.GRAMOS).categoria(Categoria.DESPENSA)
+                .calorias(new BigDecimal("1.00")).precio(new BigDecimal("1.0000"))  // 1 € el gramo
+                .build());
+        trufa.getPreferencias().add(vegetariano);
+
+        Receta vegetal = crearReceta("Ensalada vegetal de prueba", Dificultad.FACIL, 10);     // 1 € / 4 raciones
+        anadirIngrediente(vegetal, lechuga);
+        Receta conPollo = crearReceta("Ensalada con pollo de prueba", Dificultad.FACIL, 10);
+        anadirIngrediente(conPollo, lechuga);
+        anadirIngrediente(conPollo, pollo);
+        Receta trufada = crearReceta("Ensalada trufada de prueba", Dificultad.FACIL, 10);     // 100 € / 4 raciones
+        anadirIngrediente(trufada, trufa);
+        recetaRepository.flush();
+
+        List<Dificultad> todas = List.of(Dificultad.FACIL, Dificultad.MEDIA, Dificultad.DIFICIL);
+        Page<RecetaTarjetaView> vegetarianas = recetaRepository.buscarCatalogo("ensalada", todas, 10000,
+                true, false, false, false, PageRequest.of(0, 10));
+        Page<RecetaTarjetaView> economicas = recetaRepository.buscarCatalogo("de prueba", todas, 10000,
+                false, false, false, true, PageRequest.of(0, 10));
+
+        System.out.println("RN-03 -> vegetarianas:");
+        vegetarianas.forEach(r -> System.out.println("  " + r.getNombre()));
+
+        assertEquals(0, recetaRepository.contarIngredientesSinPreferencia(vegetal.getId(), "VEGETARIANO"), "RN-02: es vegetariana");
+        assertEquals(1, recetaRepository.contarIngredientesSinPreferencia(conPollo.getId(), "VEGETARIANO"), "RN-02: el pollo no lo es");
+        assertTrue(vegetarianas.getContent().stream().noneMatch(r -> r.getNombre().equals("Ensalada con pollo de prueba")));
+        assertTrue(vegetarianas.getContent().stream().anyMatch(r -> r.getNombre().equals("Ensalada vegetal de prueba")));
+        assertTrue(economicas.getContent().stream().noneMatch(r -> r.getNombre().equals("Ensalada trufada de prueba")), "25 € por ración");
+        assertTrue(usuarioRepository.findNombresPreferencias(5).contains("RAPIDO"), "Julián tiene RAPIDO en su perfil (data.sql)");
     }
 
     @Test
@@ -164,6 +205,14 @@ class SmartChefApplicationTests {
         assertEquals("Tortilla de prueba", propuestas.get(0).getNombre());
         assertEquals(66, propuestas.get(0).getPorcentaje(), "2 de 3 ingredientes");
         assertEquals("Cebolla de prueba", propuestas.get(0).getFaltan());
+    }
+
+    @Test
+    @DisplayName("Endpoint 15 · calcularLunes · consulta nativa con DATE_TRUNC (Q3)")
+    void endpoint15_calcularLunes() {
+        LocalDate jueves = LocalDate.of(2026, 11, 26);
+
+        assertEquals(LocalDate.of(2026, 11, 23), registroComidaRepository.calcularLunes(jueves));
     }
 
     @Test

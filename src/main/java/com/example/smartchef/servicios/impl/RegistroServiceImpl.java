@@ -7,9 +7,12 @@ import com.example.smartchef.excepciones.ConflictoException;
 import com.example.smartchef.excepciones.RecursoNoEncontradoException;
 import com.example.smartchef.excepciones.ReglaNegocioException;
 import com.example.smartchef.mappers.RegistroComidaMapper;
+import com.example.smartchef.modelos.Despensa;
 import com.example.smartchef.modelos.Receta;
+import com.example.smartchef.modelos.RecetaIngrediente;
 import com.example.smartchef.modelos.RegistroComida;
 import com.example.smartchef.modelos.Usuario;
+import com.example.smartchef.repositorios.DespensaRepository;
 import com.example.smartchef.repositorios.RecetaRepository;
 import com.example.smartchef.repositorios.RegistroComidaRepository;
 import com.example.smartchef.repositorios.UsuarioRepository;
@@ -19,7 +22,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.DayOfWeek;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.util.List;
 
@@ -32,6 +36,7 @@ public class RegistroServiceImpl implements RegistroService {
     private final RegistroComidaRepository registroComidaRepository;
     private final UsuarioRepository usuarioRepository;
     private final RecetaRepository recetaRepository;
+    private final DespensaRepository despensaRepository;
     private final RegistroComidaMapper registroComidaMapper;
 
     @Override
@@ -62,6 +67,11 @@ public class RegistroServiceImpl implements RegistroService {
         registro.setMomento(peticion.momento());
         RegistroComida guardado = registroComidaRepository.save(registro);
 
+        // RN-07: si lo pide y hay receta, se resta de la despensa lo que se ha usado
+        if (receta != null && Boolean.TRUE.equals(peticion.descontarDespensa())) {
+            descontarDespensa(usuarioId, receta);
+        }
+
         log.info("Registro creado: usuario {}, {} {}", usuarioId, peticion.fecha(), peticion.momento());
         return registroComidaMapper.aResponseDto(guardado);
     }
@@ -72,10 +82,34 @@ public class RegistroServiceImpl implements RegistroService {
             throw new RecursoNoEncontradoException("No existe el usuario con id " + usuarioId);
         }
 
-        // La semana va de lunes a domingo
-        LocalDate lunes = fecha.with(DayOfWeek.MONDAY);
+        // La semana va de lunes a domingo (el lunes lo calcula PostgreSQL con DATE_TRUNC)
+        LocalDate lunes = registroComidaRepository.calcularLunes(fecha);
         LocalDate domingo = lunes.plusDays(6);
 
         return registroComidaRepository.findCaloriasPorDia(usuarioId, lunes, domingo);
+    }
+
+    // RN-07: se resta lo que lleva UNA ración de la receta, sin bajar de cero.
+    // Si un ingrediente se acaba, se quita de la despensa (igual que el endpoint 9 con cantidad 0)
+    private void descontarDespensa(Integer usuarioId, Receta receta) {
+        BigDecimal raciones = BigDecimal.valueOf(receta.getRaciones());
+
+        for (RecetaIngrediente linea : receta.getIngredientes()) {
+            Despensa despensa = despensaRepository
+                    .findByUsuarioIdAndIngredienteId(usuarioId, linea.getIngrediente().getId())
+                    .orElse(null);
+
+            if (despensa != null) {
+                BigDecimal usado = linea.getCantidad().divide(raciones, 2, RoundingMode.HALF_UP);
+                BigDecimal queda = despensa.getCantidad().subtract(usado);
+
+                if (queda.compareTo(BigDecimal.ZERO) > 0) {
+                    despensa.setCantidad(queda);
+                    despensaRepository.save(despensa);
+                } else {
+                    despensaRepository.delete(despensa);
+                }
+            }
+        }
     }
 }

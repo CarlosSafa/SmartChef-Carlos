@@ -1,0 +1,5 @@
+$kind: http-request
+description: "200 · RN-02: VEGETARIANO, SIN_GLUTEN, RAPIDO, ECONOMICO"
+url: "{{baseUrl}}/recetas/3"
+method: GET
+order: 3000

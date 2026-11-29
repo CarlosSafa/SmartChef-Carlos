@@ -47,9 +47,19 @@ public class RecetaServiceImpl implements RecetaService {
     private final RecetaMapper recetaMapper;
 
     @Override
-    public Page<RecetaTarjetaView> listar(String nombre, List<Dificultad> dificultades, Integer tiempoMax, Pageable pageable) {
-        return recetaRepository.findByActivaTrueAndNombreContainingIgnoreCaseAndDificultadInAndTiempoLessThanEqual(
-                nombre, dificultades, tiempoMax, pageable);
+    public Page<RecetaTarjetaView> listar(String nombre, List<Dificultad> dificultades, Integer tiempoMax,
+                                          List<String> preferencias, Integer usuarioId, Pageable pageable) {
+        // RN-03: si la búsqueda no indica preferencias, se usan las guardadas en el perfil del usuario
+        if (preferencias == null) {
+            preferencias = usuarioRepository.findNombresPreferencias(usuarioId);
+        }
+
+        return recetaRepository.buscarCatalogo(nombre, dificultades, tiempoMax,
+                preferencias.contains("VEGETARIANO"),
+                preferencias.contains("SIN_GLUTEN"),
+                preferencias.contains("RAPIDO"),
+                preferencias.contains("ECONOMICO"),
+                pageable);
     }
 
     @Override
@@ -62,7 +72,22 @@ public class RecetaServiceImpl implements RecetaService {
         BigDecimal caloriasPorRacion = recetaRepository.sumarCalorias(id).divide(raciones, 2, RoundingMode.HALF_UP);
         BigDecimal costePorRacion = recetaRepository.sumarCoste(id).divide(raciones, 2, RoundingMode.HALF_UP);
 
-        return recetaMapper.aDetalleCompleto(receta, costePorRacion, caloriasPorRacion);
+        // RN-02: las preferencias se calculan, no se guardan a mano
+        List<String> preferencias = new ArrayList<>();
+        if (recetaRepository.contarIngredientesSinPreferencia(id, "VEGETARIANO") == 0) {
+            preferencias.add("VEGETARIANO");
+        }
+        if (recetaRepository.contarIngredientesSinPreferencia(id, "SIN_GLUTEN") == 0) {
+            preferencias.add("SIN_GLUTEN");
+        }
+        if (receta.getTiempo() <= 30) {
+            preferencias.add("RAPIDO");
+        }
+        if (costePorRacion.compareTo(new BigDecimal("2.50")) <= 0) {
+            preferencias.add("ECONOMICO");
+        }
+
+        return recetaMapper.aDetalleCompleto(receta, costePorRacion, caloriasPorRacion, preferencias);
     }
     @Override
     @Transactional

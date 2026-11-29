@@ -1,0 +1,8 @@
+$kind: http-request
+description: "200 · preferencias vacío = todas"
+url: "{{baseUrl}}/recetas?usuarioId={{usuarioId}}&preferencias="
+method: GET
+queryParams:
+  usuarioId: "{{usuarioId}}"
+  preferencias: ""
+order: 6000

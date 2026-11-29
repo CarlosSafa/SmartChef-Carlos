@@ -42,7 +42,7 @@ class RecetaControllerTest {
 
     private final RecetaDetalleResponseDto tortilla = new RecetaDetalleResponseDto(
             1, "Tortilla", "La de toda la vida", Dificultad.FACIL, 25, 4, true,
-            new BigDecimal("0.63"), new BigDecimal("205.00"), List.of(), List.of());
+            new BigDecimal("0.63"), new BigDecimal("205.00"), List.of("RAPIDO", "ECONOMICO"), List.of(), List.of());
 
     private final String recetaJson = """
             {
@@ -64,7 +64,7 @@ class RecetaControllerTest {
             public Integer getTiempo() { return 25; }
             public Integer getRaciones() { return 4; }
         };
-        given(recetaService.listar(any(), any(), any(), any())).willReturn(new PageImpl<>(List.of(tarjeta)));
+        given(recetaService.listar(any(), any(), any(), any(), any(), any())).willReturn(new PageImpl<>(List.of(tarjeta)));
 
         mockMvc.perform(get("/api/v1/recetas").param("nombre", "tort"))
                 .andExpect(status().isOk())

@@ -27,4 +27,8 @@ public interface RegistroComidaRepository extends JpaRepository<RegistroComida, 
     List<ResumenDiaDto> findCaloriasPorDia(@Param("usuarioId") Integer usuarioId,
                                            @Param("lunes") LocalDate lunes,
                                            @Param("domingo") LocalDate domingo);
+
+    // 15. El lunes de la semana de una fecha (Q3 nativa con DATE_TRUNC, sugerida por el enunciado)
+    @Query(value = "SELECT CAST(DATE_TRUNC('week', CAST(:fecha AS DATE)) AS DATE)", nativeQuery = true)
+    LocalDate calcularLunes(@Param("fecha") LocalDate fecha);
 }

@@ -20,5 +20,8 @@ public record RegistroComidaRequestDto(
         LocalDate fecha,
 
         @NotNull(message = "El momento es obligatorio (DESAYUNO, COMIDA o CENA)")
-        Momento momento
+        Momento momento,
+
+        // RN-07: true para restar de la despensa lo usado (si no se manda, no se resta nada)
+        Boolean descontarDespensa
 ) {}

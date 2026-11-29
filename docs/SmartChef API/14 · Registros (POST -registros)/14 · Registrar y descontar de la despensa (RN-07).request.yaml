@@ -1,0 +1,18 @@
+$kind: http-request
+description: "201 · resta de la despensa una ración de la tortilla"
+url: "{{baseUrl}}/registros?usuarioId={{usuarioId}}"
+method: POST
+headers:
+  Content-Type: application/json
+queryParams:
+  usuarioId: "{{usuarioId}}"
+body:
+  type: json
+  content: |-
+    {
+      "recetaId": 1,
+      "fecha": "2026-01-20",
+      "momento": "COMIDA",
+      "descontarDespensa": true
+    }
+order: 6000
