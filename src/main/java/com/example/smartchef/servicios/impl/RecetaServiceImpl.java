@@ -15,7 +15,9 @@ import com.example.smartchef.modelos.Receta;
 import com.example.smartchef.modelos.RecetaIngrediente;
 import com.example.smartchef.modelos.Rol;
 import com.example.smartchef.modelos.Usuario;
+import com.example.smartchef.repositorios.DespensaRepository;
 import com.example.smartchef.repositorios.IngredienteRepository;
+import com.example.smartchef.repositorios.RecetaCoincidenciaView;
 import com.example.smartchef.repositorios.RecetaRepository;
 import com.example.smartchef.repositorios.RecetaTarjetaView;
 import com.example.smartchef.repositorios.UsuarioRepository;
@@ -41,6 +43,7 @@ public class RecetaServiceImpl implements RecetaService {
     private final RecetaRepository recetaRepository;
     private final IngredienteRepository ingredienteRepository;
     private final UsuarioRepository usuarioRepository;
+    private final DespensaRepository despensaRepository;
     private final RecetaMapper recetaMapper;
 
     @Override
@@ -146,5 +149,20 @@ public class RecetaServiceImpl implements RecetaService {
             throw new AccesoDenegadoException("Solo el autor de la receta o un administrador pueden cambiarla");
         }
         return receta;
+    }
+
+    @Override
+    public List<RecetaCoincidenciaView> buscarPorIngredientes(Integer usuarioId, List<Integer> ingredientes) {
+        // Si no manda ingredientes, se busca con su despensa (RN-04: lo caducado no cuenta)
+        List<Integer> tengo = ingredientes;
+        if (tengo == null || tengo.isEmpty()) {
+            tengo = despensaRepository.findIngredientesSinCaducar(usuarioId);
+        }
+
+        // Sin ningún ingrediente no hay nada que proponer
+        if (tengo.isEmpty()) {
+            return List.of();
+        }
+        return recetaRepository.buscarPorIngredientes(tengo);
     }
 }

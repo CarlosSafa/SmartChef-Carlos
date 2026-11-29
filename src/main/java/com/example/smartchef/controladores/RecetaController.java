@@ -1,9 +1,11 @@
 package com.example.smartchef.controladores;
 
+import com.example.smartchef.dtos.request.BusquedaIngredientesRequestDto;
 import com.example.smartchef.dtos.request.RecetaCreacionDto;
 import com.example.smartchef.dtos.request.RecetaModificacionDto;
 import com.example.smartchef.dtos.response.RecetaDetalleResponseDto;
 import com.example.smartchef.modelos.Dificultad;
+import com.example.smartchef.repositorios.RecetaCoincidenciaView;
 import com.example.smartchef.repositorios.RecetaTarjetaView;
 import com.example.smartchef.servicios.RecetaService;
 import jakarta.validation.Valid;
@@ -69,5 +71,13 @@ public class RecetaController {
     public ResponseEntity<Void> retirar(@PathVariable Integer id, @RequestParam Integer usuarioId) {
         recetaService.retirar(id, usuarioId);
         return ResponseEntity.noContent().build();
+    }
+
+    // 7. POST /api/v1/recetas/buscar-por-ingredientes?usuarioId=5  (USUARIO)
+    // Cuerpo: { "ingredientes": [1, 2, 3] }, o { "ingredientes": [] } para buscar con mi despensa
+    @PostMapping("/buscar-por-ingredientes")
+    public List<RecetaCoincidenciaView> buscarPorIngredientes(@RequestParam Integer usuarioId,
+                                                              @RequestBody BusquedaIngredientesRequestDto peticion) {
+        return recetaService.buscarPorIngredientes(usuarioId, peticion.ingredientes());
     }
 }

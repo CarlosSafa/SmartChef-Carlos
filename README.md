@@ -46,7 +46,7 @@ Hay dos formas, y las dos llaman a las **mismas URL**:
 | 4 | PUT | `/api/v1/recetas/{id}?usuarioId=` | ✅ | `RecetaService.modificar` | `RecetaControllerTest` (200, 403) |
 | 5 | DELETE | `/api/v1/recetas/{id}?usuarioId=` | ✅ | `RecetaService.retirar` | `RecetaControllerTest` (204, 403) · `RecetaServiceTest` (403, baja lógica) |
 | 6 | GET | `/api/v1/ingredientes?texto=` | ✅ | `IngredienteService.listar` | `IngredienteControllerTest` (200) |
-| 7 | POST | `/api/v1/recetas/buscar-por-ingredientes` | ⏳ | | |
+| 7 | POST | `/api/v1/recetas/buscar-por-ingredientes?usuarioId=` | ✅ | `RecetaService.buscarPorIngredientes` | `RecetaControllerTest` (200) · `RecetaServiceTest` (usa la despensa) |
 | 8 | GET | `/api/v1/despensa` | ✅ | `DespensaService.listar` | `DespensaControllerTest` (200) |
 | 9 | PUT | `/api/v1/despensa/{ingredienteId}` | ✅ | `DespensaService.guardar` | `DespensaControllerTest` (200, 204, 400, 404) |
 | 10 | POST | `/api/v1/listas-compra/desde-receta` | ⏳ | | |
@@ -64,7 +64,7 @@ Hay dos formas, y las dos llaman a las **mismas URL**:
 | Clase | Qué prueba | Necesita BD |
 |---|---|---|
 | `controladores/*ControllerTest` | Cada endpoint por su URL: ruta, código HTTP y JSON de respuesta (`@WebMvcTest`) | No |
-| `servicios/RecetaServiceTest` | RN-01: pasos sin huecos e ingredientes sin repetir; RN-10: solo el autor o un ADMIN cambian la receta; RN-09: retirar no borra, pone `activa = false` | No |
+| `servicios/RecetaServiceTest` | RN-01: pasos sin huecos e ingredientes sin repetir; RN-04: sin lista busca con la despensa; RN-10: solo el autor o un ADMIN cambian la receta; RN-09: retirar no borra, pone `activa = false` | No |
 | `servicios/RegistroServiceTest` | RN-07: un registro por día y momento; comida libre sin descripción; si falla no se guarda nada | No |
 | `SmartChefApplicationTests` | Cada consulta de los repositorios contra PostgreSQL (una por endpoint) | Sí |
 | `MapperTests` | Conversión de entidad a DTO con MapStruct | Sí |
@@ -77,6 +77,9 @@ Todas las consultas se usan desde algún servicio.
 | Formato | Consulta | Repositorio | La usa | Test |
 |---|---|---|---|---|
 | Q1 Derivada | `findByActivaTrueAndNombreContainingIgnoreCaseAndDificultadInAndTiempoLessThanEqual` (solo recetas activas, RN-09) | `RecetaRepository` | Endpoint 1 | `endpoint1_catalogoConFiltros` |
+| Q3 Nativa (`GROUP BY` + `HAVING`, `CASE`, `STRING_AGG`) | `buscarPorIngredientes` (RN-04: más del 50 %, ordenadas por porcentaje, con los que faltan) | `RecetaRepository` | Endpoint 7 | `endpoint7_buscarPorIngredientes` |
+| Q5 Proyección por interfaz | `RecetaCoincidenciaView` (resultado de la nativa) | `RecetaRepository` | Endpoint 7 | `endpoint7_buscarPorIngredientes` |
+| Q2 JPQL | `findIngredientesSinCaducar` (RN-04: lo caducado no cuenta) | `DespensaRepository` | Endpoint 7 | `endpoint7_buscarPorIngredientes` |
 | Q1 Derivada | `findByNombreContainingIgnoreCase` | `IngredienteRepository` | Endpoint 6 | `endpoint6_catalogoIngredientes` |
 | Q1 Derivada | `findByUsuarioIdOrderByCaducidadAsc` | `DespensaRepository` | Endpoint 8 | `endpoints8y9_despensa` |
 | Q1 Derivada | `findByUsuarioIdAndIngredienteId` | `DespensaRepository` | Endpoint 9 | `endpoints8y9_despensa` |
@@ -92,7 +95,7 @@ Todas las consultas se usan desde algún servicio.
 | Q6 Paginación | `Pageable` / `Page` | `RecetaRepository`, `IngredienteRepository` | Endpoints 1 y 6 | `endpoint1_catalogoConFiltros`, `endpoint6_catalogoIngredientes` |
 | Q8 Evitar N+1 | `findById` con `@EntityGraph` | `RecetaRepository` | Endpoint 2 | `endpoint2_detalleReceta` |
 
-Pendientes: las consultas nativas (Q3, irán con el endpoint 7) y Q4 (`@Modifying`, irá con la tarea programada).
+Pendiente: Q4 (`@Modifying`, irá con la tarea programada).
 
 ## Decisiones de diseño
 

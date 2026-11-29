@@ -57,6 +57,12 @@ class SmartChefApplicationTests {
                 .build());
     }
 
+    private void anadirIngrediente(Receta receta, Ingrediente ingrediente) {
+        receta.getIngredientes().add(RecetaIngrediente.builder()
+                .receta(receta).ingrediente(ingrediente).cantidad(new BigDecimal("100"))
+                .build());
+    }
+
     private void registrar(Usuario usuario, Receta receta, Momento momento) {
         registroComidaRepository.save(RegistroComida.builder()
                 .usuario(usuario).receta(receta).fecha(LocalDate.now()).momento(momento)
@@ -118,6 +124,45 @@ class SmartChefApplicationTests {
         assertEquals(1, pagina.getTotalElements());
     }
 
+
+    @Test
+    @DisplayName("Endpoint 7 · POST /recetas/buscar-por-ingredientes · consulta nativa GROUP BY + HAVING (Q3, RN-04)")
+    void endpoint7_buscarPorIngredientes() {
+        Ingrediente huevo = crearIngrediente("Huevo de prueba");
+        Ingrediente patata = crearIngrediente("Patata de prueba");
+        Ingrediente cebolla = crearIngrediente("Cebolla de prueba");
+        Ingrediente leche = crearIngrediente("Leche de prueba");
+
+        Receta tortilla = crearReceta("Tortilla de prueba", Dificultad.MEDIA, 30); // huevo, patata y cebolla
+        anadirIngrediente(tortilla, huevo);
+        anadirIngrediente(tortilla, patata);
+        anadirIngrediente(tortilla, cebolla);
+        Receta flan = crearReceta("Flan de prueba", Dificultad.FACIL, 20);         // huevo y leche
+        anadirIngrediente(flan, huevo);
+        anadirIngrediente(flan, leche);
+
+        // Despensa: huevo y patata buenos; la leche está caducada y no cuenta
+        Usuario usuario = crearUsuario("Julia", Rol.USUARIO);
+        despensaRepository.save(Despensa.builder().usuario(usuario).ingrediente(huevo)
+                .cantidad(new BigDecimal("6")).caducidad(LocalDate.now().plusDays(5)).build());
+        despensaRepository.save(Despensa.builder().usuario(usuario).ingrediente(patata)
+                .cantidad(new BigDecimal("500")).build());
+        despensaRepository.save(Despensa.builder().usuario(usuario).ingrediente(leche)
+                .cantidad(new BigDecimal("1000")).caducidad(LocalDate.now().minusDays(2)).build());
+        recetaRepository.flush();
+
+        List<Integer> tengo = despensaRepository.findIngredientesSinCaducar(usuario.getId());
+        List<RecetaCoincidenciaView> propuestas = recetaRepository.buscarPorIngredientes(tengo);
+
+        System.out.println("Endpoint 7 -> propuestas:");
+        propuestas.forEach(r -> System.out.println("  " + r.getNombre() + " " + r.getPorcentaje() + " % (faltan: " + r.getFaltan() + ")"));
+
+        assertEquals(2, tengo.size(), "La leche caducada no cuenta");
+        assertEquals(1, propuestas.size(), "El flan no sale: solo tengo el 50 %, y hace falta MÁS del 50 %");
+        assertEquals("Tortilla de prueba", propuestas.get(0).getNombre());
+        assertEquals(66, propuestas.get(0).getPorcentaje(), "2 de 3 ingredientes");
+        assertEquals("Cebolla de prueba", propuestas.get(0).getFaltan());
+    }
 
     @Test
     @DisplayName("Endpoints 8 y 9 · /despensa · findByUsuarioIdOrderByCaducidadAsc y findByUsuarioIdAndIngredienteId (Q1)")

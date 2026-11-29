@@ -5,6 +5,7 @@ import com.example.smartchef.excepciones.AccesoDenegadoException;
 import com.example.smartchef.excepciones.RecursoNoEncontradoException;
 import com.example.smartchef.excepciones.ReglaNegocioException;
 import com.example.smartchef.modelos.Dificultad;
+import com.example.smartchef.repositorios.RecetaCoincidenciaView;
 import com.example.smartchef.repositorios.RecetaTarjetaView;
 import com.example.smartchef.servicios.RecetaService;
 import org.junit.jupiter.api.DisplayName;
@@ -32,7 +33,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-// Prueba los endpoints 1 a 5 llamando a su URL, como hace Postman
+// Prueba los endpoints 1 a 5 y el 7 llamando a su URL, como hace Postman
 @WebMvcTest(RecetaController.class)
 class RecetaControllerTest {
 
@@ -165,5 +166,23 @@ class RecetaControllerTest {
 
         mockMvc.perform(delete("/api/v1/recetas/1").param("usuarioId", "3"))
                 .andExpect(status().isForbidden());
+    }
+
+    @Test
+    @DisplayName("Endpoint 7 · POST /api/v1/recetas/buscar-por-ingredientes?usuarioId=5 → 200 con porcentaje y lo que falta")
+    void endpoint7_buscarPorIngredientes() throws Exception {
+        RecetaCoincidenciaView propuesta = new RecetaCoincidenciaView() {
+            public Integer getId() { return 1; }
+            public String getNombre() { return "Tortilla"; }
+            public Integer getPorcentaje() { return 66; }
+            public String getFaltan() { return "Cebolla"; }
+        };
+        given(recetaService.buscarPorIngredientes(eq(5), any())).willReturn(List.of(propuesta));
+
+        mockMvc.perform(post("/api/v1/recetas/buscar-por-ingredientes").param("usuarioId", "5")
+                        .contentType(MediaType.APPLICATION_JSON).content("{ \"ingredientes\": [] }"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].porcentaje").value(66))
+                .andExpect(jsonPath("$[0].faltan").value("Cebolla"));
     }
 }

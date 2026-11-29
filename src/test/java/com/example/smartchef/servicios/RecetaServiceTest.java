@@ -11,6 +11,7 @@ import com.example.smartchef.modelos.Dificultad;
 import com.example.smartchef.modelos.Receta;
 import com.example.smartchef.modelos.Rol;
 import com.example.smartchef.modelos.Usuario;
+import com.example.smartchef.repositorios.DespensaRepository;
 import com.example.smartchef.repositorios.IngredienteRepository;
 import com.example.smartchef.repositorios.RecetaRepository;
 import com.example.smartchef.repositorios.UsuarioRepository;
@@ -33,13 +34,14 @@ import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.then;
 import static org.mockito.Mockito.never;
 
-// Reglas de negocio de las recetas (RN-01, RN-09 y RN-10), sin base de datos: los repositorios son simuladores
+// Reglas de negocio de las recetas (RN-01, RN-04, RN-09 y RN-10), sin base de datos: los repositorios son simuladores
 @ExtendWith(MockitoExtension.class)
 class RecetaServiceTest {
 
     @Mock private RecetaRepository recetaRepository;
     @Mock private IngredienteRepository ingredienteRepository;
     @Mock private UsuarioRepository usuarioRepository;
+    @Mock private DespensaRepository despensaRepository;
     @Mock private RecetaMapper recetaMapper;
     @Mock private RecetaIngredienteMapper recetaIngredienteMapper;
 
@@ -106,5 +108,15 @@ class RecetaServiceTest {
         assertThat(receta.getActiva()).isFalse();
         then(recetaRepository).should().save(receta);
         then(recetaRepository).should(never()).delete(any());
+    }
+
+    @Test
+    @DisplayName("RN-04 · Si no manda ingredientes, busca con los de su despensa sin caducar")
+    void sinListaBuscaConLaDespensa() {
+        given(despensaRepository.findIngredientesSinCaducar(5)).willReturn(List.of(1, 2));
+
+        recetaService.buscarPorIngredientes(5, List.of());
+
+        then(recetaRepository).should().buscarPorIngredientes(List.of(1, 2));
     }
 }

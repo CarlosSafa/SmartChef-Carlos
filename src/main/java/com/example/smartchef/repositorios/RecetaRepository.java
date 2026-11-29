@@ -46,4 +46,19 @@ public interface RecetaRepository extends JpaRepository<Receta, Integer> {
             "ORDER BY COUNT(rc) DESC")
     List<RecetaPopularDto> findRecetasMasCocinadas(@Param("desde") LocalDate desde,
                                                    @Param("hasta") LocalDate hasta);
+
+    // 7. RN-04: recetas activas de las que tengo MÁS del 50 % de los ingredientes,
+    // de mayor a menor porcentaje y con los que faltan (Q3 nativa: GROUP BY + HAVING)
+    @Query(value = "SELECT r.id AS id, r.nombre AS nombre, " +
+            "CAST(100 * SUM(CASE WHEN ri.id_ingrediente IN (:tengo) THEN 1 ELSE 0 END) / COUNT(*) AS INTEGER) AS porcentaje, " +
+            "STRING_AGG(CASE WHEN ri.id_ingrediente NOT IN (:tengo) THEN i.nombre END, ', ') AS faltan " +
+            "FROM smartchef.recetas r " +
+            "JOIN smartchef.recetas_ingredientes ri ON ri.id_receta = r.id " +
+            "JOIN smartchef.ingredientes i ON i.id = ri.id_ingrediente " +
+            "WHERE r.activa = TRUE " +
+            "GROUP BY r.id, r.nombre " +
+            "HAVING SUM(CASE WHEN ri.id_ingrediente IN (:tengo) THEN 1 ELSE 0 END) * 2 > COUNT(*) " +
+            "ORDER BY porcentaje DESC",
+            nativeQuery = true)
+    List<RecetaCoincidenciaView> buscarPorIngredientes(@Param("tengo") List<Integer> tengo);
 }

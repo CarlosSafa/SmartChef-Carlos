@@ -2,6 +2,8 @@ package com.example.smartchef.repositorios;
 
 import com.example.smartchef.modelos.Despensa;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import java.util.List;
 import java.util.Optional;
@@ -14,4 +16,9 @@ public interface DespensaRepository extends JpaRepository<Despensa, Integer> {
 
     // 9. PUT /api/v1/despensa/{ingredienteId}: ¿ya tiene este ingrediente en su despensa?
     Optional<Despensa> findByUsuarioIdAndIngredienteId(Integer idUsuario, Integer idIngrediente);
+
+    // 7. RN-04: ids de los ingredientes de mi despensa que no han caducado (los que no tienen caducidad cuentan)
+    @Query("SELECT d.ingrediente.id FROM Despensa d " +
+            "WHERE d.usuario.id = :usuarioId AND (d.caducidad IS NULL OR d.caducidad >= CURRENT_DATE)")
+    List<Integer> findIngredientesSinCaducar(@Param("usuarioId") Integer usuarioId);
 }

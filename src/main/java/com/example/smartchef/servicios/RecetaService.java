@@ -4,6 +4,7 @@ import com.example.smartchef.dtos.request.RecetaCreacionDto;
 import com.example.smartchef.dtos.request.RecetaModificacionDto;
 import com.example.smartchef.dtos.response.RecetaDetalleResponseDto;
 import com.example.smartchef.modelos.Dificultad;
+import com.example.smartchef.repositorios.RecetaCoincidenciaView;
 import com.example.smartchef.repositorios.RecetaTarjetaView;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -23,4 +24,7 @@ public interface RecetaService {
     RecetaDetalleResponseDto modificar(Integer id, Integer usuarioId, RecetaModificacionDto peticion);
 
     void retirar(Integer id, Integer usuarioId);
+
+    // ingredientes vacío: se usa la despensa del usuario
+    List<RecetaCoincidenciaView> buscarPorIngredientes(Integer usuarioId, List<Integer> ingredientes);
 }
