@@ -1,6 +1,7 @@
 package com.example.smartchef.controladores;
 
 import com.example.smartchef.dtos.response.RecetaDetalleResponseDto;
+import com.example.smartchef.excepciones.AccesoDenegadoException;
 import com.example.smartchef.excepciones.RecursoNoEncontradoException;
 import com.example.smartchef.excepciones.ReglaNegocioException;
 import com.example.smartchef.modelos.Dificultad;
@@ -21,13 +22,17 @@ import java.util.List;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.BDDMockito.then;
+import static org.mockito.BDDMockito.willThrow;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-// Prueba los endpoints 1, 2 y 3 llamando a su URL, como hace Postman
+// Prueba los endpoints 1 a 5 llamando a su URL, como hace Postman
 @WebMvcTest(RecetaController.class)
 class RecetaControllerTest {
 
@@ -114,5 +119,51 @@ class RecetaControllerTest {
         mockMvc.perform(post("/api/v1/recetas").param("usuarioId", "2").contentType(MediaType.APPLICATION_JSON).content(json))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errores.raciones").exists());
+    }
+
+    private final String modificacionJson = """
+            {
+              "nombre": "Tortilla de patatas", "descripcion": "Con cebolla",
+              "dificultad": "MEDIA", "tiempo": 35, "raciones": 4
+            }
+            """;
+
+    @Test
+    @DisplayName("Endpoint 4 · PUT /api/v1/recetas/1?usuarioId=2 (el autor) → 200 con la receta cambiada")
+    void endpoint4_modificar() throws Exception {
+        given(recetaService.modificar(eq(1), eq(2), any())).willReturn(tortilla);
+
+        mockMvc.perform(put("/api/v1/recetas/1").param("usuarioId", "2").contentType(MediaType.APPLICATION_JSON).content(modificacionJson))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(1));
+    }
+
+    @Test
+    @DisplayName("Endpoint 4 · PUT /api/v1/recetas/1?usuarioId=3 (otro chef) → 403")
+    void endpoint4_noEsElAutor() throws Exception {
+        given(recetaService.modificar(eq(1), eq(3), any()))
+                .willThrow(new AccesoDenegadoException("Solo el autor de la receta o un administrador pueden cambiarla"));
+
+        mockMvc.perform(put("/api/v1/recetas/1").param("usuarioId", "3").contentType(MediaType.APPLICATION_JSON).content(modificacionJson))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    @DisplayName("Endpoint 5 · DELETE /api/v1/recetas/1?usuarioId=2 (el autor) → 204")
+    void endpoint5_retirar() throws Exception {
+        mockMvc.perform(delete("/api/v1/recetas/1").param("usuarioId", "2"))
+                .andExpect(status().isNoContent());
+
+        then(recetaService).should().retirar(1, 2);
+    }
+
+    @Test
+    @DisplayName("Endpoint 5 · DELETE /api/v1/recetas/1?usuarioId=3 (otro chef) → 403")
+    void endpoint5_noEsElAutor() throws Exception {
+        willThrow(new AccesoDenegadoException("Solo el autor de la receta o un administrador pueden cambiarla"))
+                .given(recetaService).retirar(1, 3);
+
+        mockMvc.perform(delete("/api/v1/recetas/1").param("usuarioId", "3"))
+                .andExpect(status().isForbidden());
     }
 }

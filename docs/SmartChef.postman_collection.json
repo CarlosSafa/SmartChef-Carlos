@@ -339,6 +339,232 @@
       ]
     },
     {
+      "name": "04 · Modificar receta (PUT /recetas/{id})",
+      "item": [
+        {
+          "name": "4 · El autor la modifica",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/recetas/1?usuarioId={{chefId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "recetas",
+                "1"
+              ],
+              "query": [
+                {
+                  "key": "usuarioId",
+                  "value": "{{chefId}}"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Tortilla de patatas con cebolla\",\n  \"descripcion\": \"Versión con cebolla pochada\",\n  \"dificultad\": \"MEDIA\",\n  \"tiempo\": 35,\n  \"raciones\": 4\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "4 · ERROR otro usuario no es el autor (403)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/recetas/1?usuarioId={{usuarioId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "recetas",
+                "1"
+              ],
+              "query": [
+                {
+                  "key": "usuarioId",
+                  "value": "{{usuarioId}}"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Tortilla de patatas con cebolla\",\n  \"descripcion\": \"Versión con cebolla pochada\",\n  \"dificultad\": \"MEDIA\",\n  \"tiempo\": 35,\n  \"raciones\": 4\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "4 · ERROR 20 raciones (400)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/recetas/1?usuarioId={{chefId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "recetas",
+                "1"
+              ],
+              "query": [
+                {
+                  "key": "usuarioId",
+                  "value": "{{chefId}}"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Tortilla de patatas con cebolla\",\n  \"descripcion\": \"Versión con cebolla pochada\",\n  \"dificultad\": \"MEDIA\",\n  \"tiempo\": 35,\n  \"raciones\": 20\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "4 · ERROR receta inexistente (404)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/recetas/999?usuarioId={{chefId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "recetas",
+                "999"
+              ],
+              "query": [
+                {
+                  "key": "usuarioId",
+                  "value": "{{chefId}}"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Tortilla de patatas con cebolla\",\n  \"descripcion\": \"Versión con cebolla pochada\",\n  \"dificultad\": \"MEDIA\",\n  \"tiempo\": 35,\n  \"raciones\": 4\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "05 · Retirar receta (DELETE /recetas/{id})",
+      "item": [
+        {
+          "name": "5 · ERROR otro usuario no es el autor (403)",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/recetas/1?usuarioId={{usuarioId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "recetas",
+                "1"
+              ],
+              "query": [
+                {
+                  "key": "usuarioId",
+                  "value": "{{usuarioId}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "5 · El autor la retira (204)",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/recetas/1?usuarioId={{chefId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "recetas",
+                "1"
+              ],
+              "query": [
+                {
+                  "key": "usuarioId",
+                  "value": "{{chefId}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "5 · Ya no sale en el catálogo",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/recetas?nombre=tortilla",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "recetas"
+              ],
+              "query": [
+                {
+                  "key": "nombre",
+                  "value": "tortilla"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
       "name": "06 · Catálogo de ingredientes (GET /ingredientes)",
       "item": [
         {

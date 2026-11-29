@@ -3,10 +3,14 @@ package com.example.smartchef.servicios;
 import com.example.smartchef.dtos.request.PasoRequestDto;
 import com.example.smartchef.dtos.request.RecetaCreacionDto;
 import com.example.smartchef.dtos.request.RecetaIngredienteRequestDto;
+import com.example.smartchef.excepciones.AccesoDenegadoException;
 import com.example.smartchef.excepciones.ReglaNegocioException;
 import com.example.smartchef.mappers.RecetaIngredienteMapper;
 import com.example.smartchef.mappers.RecetaMapper;
 import com.example.smartchef.modelos.Dificultad;
+import com.example.smartchef.modelos.Receta;
+import com.example.smartchef.modelos.Rol;
+import com.example.smartchef.modelos.Usuario;
 import com.example.smartchef.repositorios.IngredienteRepository;
 import com.example.smartchef.repositorios.RecetaRepository;
 import com.example.smartchef.repositorios.UsuarioRepository;
@@ -20,13 +24,16 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Optional;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.then;
 import static org.mockito.Mockito.never;
 
-// Reglas de negocio del alta de receta (RN-01), sin base de datos: los repositorios son simuladores
+// Reglas de negocio de las recetas (RN-01, RN-09 y RN-10), sin base de datos: los repositorios son simuladores
 @ExtendWith(MockitoExtension.class)
 class RecetaServiceTest {
 
@@ -67,5 +74,37 @@ class RecetaServiceTest {
                 .hasMessageContaining("repetido");
 
         then(recetaRepository).should(never()).save(any());
+    }
+
+    @Test
+    @DisplayName("RN-10 · Un chef que no es el autor no puede retirar la receta (403) y no se guarda nada")
+    void otroChefNoPuedeRetirar() {
+        Usuario maria = Usuario.builder().id(2).rol(Rol.CHEF).build();
+        Usuario pedro = Usuario.builder().id(3).rol(Rol.CHEF).build();
+        Receta receta = Receta.builder().id(1).nombre("Tortilla").autor(maria).build();
+        given(recetaRepository.findById(1)).willReturn(Optional.of(receta));
+        given(usuarioRepository.findById(3)).willReturn(Optional.of(pedro));
+
+        assertThatThrownBy(() -> recetaService.retirar(1, 3))
+                .isInstanceOf(AccesoDenegadoException.class);
+
+        assertThat(receta.getActiva()).isTrue();
+        then(recetaRepository).should(never()).save(any());
+    }
+
+    @Test
+    @DisplayName("RN-09 · Un ADMIN retira la receta de otro: no se borra, se guarda con activa = false")
+    void adminRetiraLaReceta() {
+        Usuario maria = Usuario.builder().id(2).rol(Rol.CHEF).build();
+        Usuario admin = Usuario.builder().id(1).rol(Rol.ADMIN).build();
+        Receta receta = Receta.builder().id(1).nombre("Tortilla").autor(maria).build();
+        given(recetaRepository.findById(1)).willReturn(Optional.of(receta));
+        given(usuarioRepository.findById(1)).willReturn(Optional.of(admin));
+
+        recetaService.retirar(1, 1);
+
+        assertThat(receta.getActiva()).isFalse();
+        then(recetaRepository).should().save(receta);
+        then(recetaRepository).should(never()).delete(any());
     }
 }

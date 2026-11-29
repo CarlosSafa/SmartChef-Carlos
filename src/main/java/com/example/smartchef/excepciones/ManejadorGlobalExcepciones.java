@@ -29,6 +29,11 @@ public class ManejadorGlobalExcepciones {
         return construir(HttpStatus.UNPROCESSABLE_ENTITY, "Regla de negocio incumplida", e.getMessage());
     }
 
+    @ExceptionHandler(AccesoDenegadoException.class)
+    public ProblemDetail accesoDenegado(AccesoDenegadoException e) {
+        return construir(HttpStatus.FORBIDDEN, "Acceso denegado", e.getMessage());
+    }
+
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ProblemDetail validacion(MethodArgumentNotValidException e) {
         Map<String, String> errores = new HashMap<>();

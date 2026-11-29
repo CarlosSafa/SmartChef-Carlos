@@ -43,8 +43,8 @@ Hay dos formas, y las dos llaman a las **mismas URL**:
 | 1 | GET | `/api/v1/recetas` | ✅ | `RecetaService.listar` | `RecetaControllerTest` (200) |
 | 2 | GET | `/api/v1/recetas/{id}` | ✅ | `RecetaService.buscarPorId` | `RecetaControllerTest` (200, 404) |
 | 3 | POST | `/api/v1/recetas` | ✅ | `RecetaService.crear` | `RecetaControllerTest` (201, 400, 422) |
-| 4 | PUT | `/api/v1/recetas/{id}` | ⏳ | | |
-| 5 | DELETE | `/api/v1/recetas/{id}` | ⏳ | | |
+| 4 | PUT | `/api/v1/recetas/{id}?usuarioId=` | ✅ | `RecetaService.modificar` | `RecetaControllerTest` (200, 403) |
+| 5 | DELETE | `/api/v1/recetas/{id}?usuarioId=` | ✅ | `RecetaService.retirar` | `RecetaControllerTest` (204, 403) · `RecetaServiceTest` (403, baja lógica) |
 | 6 | GET | `/api/v1/ingredientes?texto=` | ✅ | `IngredienteService.listar` | `IngredienteControllerTest` (200) |
 | 7 | POST | `/api/v1/recetas/buscar-por-ingredientes` | ⏳ | | |
 | 8 | GET | `/api/v1/despensa` | ✅ | `DespensaService.listar` | `DespensaControllerTest` (200) |
@@ -64,7 +64,7 @@ Hay dos formas, y las dos llaman a las **mismas URL**:
 | Clase | Qué prueba | Necesita BD |
 |---|---|---|
 | `controladores/*ControllerTest` | Cada endpoint por su URL: ruta, código HTTP y JSON de respuesta (`@WebMvcTest`) | No |
-| `servicios/RecetaServiceTest` | RN-01: pasos sin huecos e ingredientes sin repetir; si falla no se guarda nada | No |
+| `servicios/RecetaServiceTest` | RN-01: pasos sin huecos e ingredientes sin repetir; RN-10: solo el autor o un ADMIN cambian la receta; RN-09: retirar no borra, pone `activa = false` | No |
 | `servicios/RegistroServiceTest` | RN-07: un registro por día y momento; comida libre sin descripción; si falla no se guarda nada | No |
 | `SmartChefApplicationTests` | Cada consulta de los repositorios contra PostgreSQL (una por endpoint) | Sí |
 | `MapperTests` | Conversión de entidad a DTO con MapStruct | Sí |
@@ -76,22 +76,23 @@ Todas las consultas se usan desde algún servicio.
 
 | Formato | Consulta | Repositorio | La usa | Test |
 |---|---|---|---|---|
+| Q1 Derivada | `findByActivaTrueAndNombreContainingIgnoreCaseAndDificultadInAndTiempoLessThanEqual` (solo recetas activas, RN-09) | `RecetaRepository` | Endpoint 1 | `endpoint1_catalogoConFiltros` |
 | Q1 Derivada | `findByNombreContainingIgnoreCase` | `IngredienteRepository` | Endpoint 6 | `endpoint6_catalogoIngredientes` |
 | Q1 Derivada | `findByUsuarioIdOrderByCaducidadAsc` | `DespensaRepository` | Endpoint 8 | `endpoints8y9_despensa` |
 | Q1 Derivada | `findByUsuarioIdAndIngredienteId` | `DespensaRepository` | Endpoint 9 | `endpoints8y9_despensa` |
 | Q1 Derivada | `findByUsuarioId` | `ColeccionRepository` | Endpoint 12 | `endpoints12y13_colecciones` |
 | Q1 Derivada | `findByUsuarioIdAndNombreIgnoreCase` | `ColeccionRepository` | Endpoint 13 | `endpoints12y13_colecciones` |
 | Q1 Derivada | `existsByUsuarioIdAndFechaAndMomento` | `RegistroComidaRepository` | Endpoint 14 | `endpoint14_registroDuplicado` |
-| Q3 Nativa (`DATE_TRUNC`, `EXTRACT`, `COALESCE`) | `findCaloriasPorDiaDeLaSemana` | `RegistroComidaRepository` | Endpoint 15 | `endpoint15_semanaConCalorias` |
-| Q5 Proyección por interfaz | `CaloriasDiaProyeccion` (resultado de la nativa) | `RegistroComidaRepository` | Endpoint 15 | `endpoint15_semanaConCalorias` |
+| Q2 JPQL (JOIN + SUM) | `sumarCalorias`, `sumarCoste` (RN-02) | `RecetaRepository` | Endpoint 2 | `endpoint2_detalleReceta` |
+| Q5 Proyección `SELECT new` a DTO | `findCaloriasPorDia` → `ResumenDiaDto` | `RegistroComidaRepository` | Endpoint 15 | `endpoint15_semanaConCalorias` |
+| Q5 Proyección por interfaz | `RecetaTarjetaView` (tarjeta del catálogo) | `RecetaRepository` | Endpoint 1 | `endpoint1_catalogoConFiltros` |
 | Q2 JPQL (JOIN + COUNT + GROUP BY) | `findRecetasMasCocinadas` | `RecetaRepository` | Endpoint 16 | `endpoint16_informeRecetasPopulares` |
 | Q2 JPQL (JOIN + COUNT + GROUP BY) | `findRecetasMasGuardadas` | `ColeccionRepository` | Endpoint 16 | `endpoint16_informeRecetasPopulares` |
 | Q5 Proyección `SELECT new` a DTO | `RecetaPopularDto` en las dos consultas del informe | `RecetaRepository`, `ColeccionRepository` | Endpoint 16 | `endpoint16_informeRecetasPopulares` |
 | Q6 Paginación | `Pageable` / `Page` | `RecetaRepository`, `IngredienteRepository` | Endpoints 1 y 6 | `endpoint1_catalogoConFiltros`, `endpoint6_catalogoIngredientes` |
-| Q7 Specification | `RecetaSpecifications` (solo recetas activas, RN-09) | `RecetaRepository` | Endpoint 1 | `endpoint1_catalogoConFiltros` |
 | Q8 Evitar N+1 | `findById` con `@EntityGraph` | `RecetaRepository` | Endpoint 2 | `endpoint2_detalleReceta` |
 
-Pendientes: la segunda consulta nativa (Q3, irá con el endpoint 7) y Q4 (`@Modifying`, irá con la tarea programada).
+Pendientes: las consultas nativas (Q3, irán con el endpoint 7) y Q4 (`@Modifying`, irá con la tarea programada).
 
 ## Decisiones de diseño
 

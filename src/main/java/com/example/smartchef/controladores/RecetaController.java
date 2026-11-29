@@ -1,6 +1,7 @@
 package com.example.smartchef.controladores;
 
 import com.example.smartchef.dtos.request.RecetaCreacionDto;
+import com.example.smartchef.dtos.request.RecetaModificacionDto;
 import com.example.smartchef.dtos.response.RecetaDetalleResponseDto;
 import com.example.smartchef.modelos.Dificultad;
 import com.example.smartchef.repositorios.RecetaTarjetaView;
@@ -53,5 +54,20 @@ public class RecetaController {
                 .toUri();
 
         return ResponseEntity.created(ubicacion).body(creada);
+    }
+
+    // 4. PUT /api/v1/recetas/3?usuarioId=2  (el autor o un ADMIN; usuarioId provisional hasta el login)
+    @PutMapping("/{id}")
+    public RecetaDetalleResponseDto modificar(@PathVariable Integer id,
+                                              @RequestParam Integer usuarioId,
+                                              @Valid @RequestBody RecetaModificacionDto peticion) {
+        return recetaService.modificar(id, usuarioId, peticion);
+    }
+
+    // 5. DELETE /api/v1/recetas/3?usuarioId=2  (el autor o un ADMIN) → 204 sin cuerpo
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> retirar(@PathVariable Integer id, @RequestParam Integer usuarioId) {
+        recetaService.retirar(id, usuarioId);
+        return ResponseEntity.noContent().build();
     }
 }

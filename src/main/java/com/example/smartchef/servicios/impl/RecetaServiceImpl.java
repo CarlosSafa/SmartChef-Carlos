@@ -2,7 +2,9 @@ package com.example.smartchef.servicios.impl;
 
 import com.example.smartchef.dtos.request.RecetaCreacionDto;
 import com.example.smartchef.dtos.request.RecetaIngredienteRequestDto;
+import com.example.smartchef.dtos.request.RecetaModificacionDto;
 import com.example.smartchef.dtos.response.RecetaDetalleResponseDto;
+import com.example.smartchef.excepciones.AccesoDenegadoException;
 import com.example.smartchef.excepciones.RecursoNoEncontradoException;
 import com.example.smartchef.excepciones.ReglaNegocioException;
 import com.example.smartchef.mappers.RecetaMapper;
@@ -11,6 +13,7 @@ import com.example.smartchef.modelos.Ingrediente;
 import com.example.smartchef.modelos.Paso;
 import com.example.smartchef.modelos.Receta;
 import com.example.smartchef.modelos.RecetaIngrediente;
+import com.example.smartchef.modelos.Rol;
 import com.example.smartchef.modelos.Usuario;
 import com.example.smartchef.repositorios.IngredienteRepository;
 import com.example.smartchef.repositorios.RecetaRepository;
@@ -103,5 +106,45 @@ public class RecetaServiceImpl implements RecetaService {
 
         log.info("Receta creada: id={}, nombre={}", guardada.getId(), guardada.getNombre());
         return buscarPorId(guardada.getId());
+    }
+
+    @Override
+    @Transactional
+    public RecetaDetalleResponseDto modificar(Integer id, Integer usuarioId, RecetaModificacionDto peticion) {
+        Receta receta = buscarRecetaConPermiso(id, usuarioId);
+
+        receta.setNombre(peticion.nombre());
+        receta.setDescripcion(peticion.descripcion());
+        receta.setDificultad(peticion.dificultad());
+        receta.setTiempo(peticion.tiempo());
+        receta.setRaciones(peticion.raciones());
+        recetaRepository.save(receta);
+
+        return buscarPorId(id);
+    }
+
+    @Override
+    @Transactional
+    public void retirar(Integer id, Integer usuarioId) {
+        Receta receta = buscarRecetaConPermiso(id, usuarioId);
+
+        // RN-09: la receta no se borra de la base de datos, solo se marca como retirada
+        receta.setActiva(false);
+        recetaRepository.save(receta);
+    }
+
+    // RN-10: solo el autor de la receta o un ADMIN pueden modificarla o retirarla
+    private Receta buscarRecetaConPermiso(Integer id, Integer usuarioId) {
+        Receta receta = recetaRepository.findById(id)
+                .orElseThrow(() -> new RecursoNoEncontradoException("No existe la receta con id " + id));
+        Usuario usuario = usuarioRepository.findById(usuarioId)
+                .orElseThrow(() -> new RecursoNoEncontradoException("No existe el usuario con id " + usuarioId));
+
+        boolean esAutor = receta.getAutor().getId().equals(usuario.getId());
+        boolean esAdmin = usuario.getRol() == Rol.ADMIN;
+        if (!esAutor && !esAdmin) {
+            throw new AccesoDenegadoException("Solo el autor de la receta o un administrador pueden cambiarla");
+        }
+        return receta;
     }
 }
