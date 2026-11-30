@@ -105,7 +105,7 @@ class RecetaServiceTest {
 
         assertThat(receta.getActiva()).isFalse();
         then(recetaRepository).should().save(receta);
-        then(recetaRepository).should(never()).delete(any());
+        then(recetaRepository).should(never()).delete(any(Receta.class));
     }
 
     @Test
