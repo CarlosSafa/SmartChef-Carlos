@@ -17,6 +17,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -30,7 +31,6 @@ class SmartChefApplicationTests {
     @Autowired private DespensaRepository despensaRepository;
     @Autowired private IngredienteRepository ingredienteRepository;
     @Autowired private LineaListaCompraRepository lineaListaCompraRepository;
-    @Autowired private PreferenciaRepository preferenciaRepository;
     @Autowired private ListaCompraRepository listaCompraRepository;
     @Autowired private RecetaRepository recetaRepository;
     @Autowired private RegistroComidaRepository registroComidaRepository;
@@ -119,16 +119,17 @@ class SmartChefApplicationTests {
     @Test
     @DisplayName("Endpoints 1 y 2 · RN-02 y RN-03 · preferencias calculadas y aplicadas en el catálogo (Q2)")
     void endpoints1y2_preferencias() {
-        Preferencia vegetariano = preferenciaRepository.findById(1).orElseThrow(); // VEGETARIANO en data.sql
+        // El huevo (id 1 en data.sql) es vegetariano y sin gluten: la lechuga y la trufa copian sus preferencias
+        Set<Preferencia> deHuevo = ingredienteRepository.findById(1).orElseThrow().getPreferencias();
 
         Ingrediente lechuga = crearIngrediente("Lechuga de prueba");   // 0,01 € el gramo
-        lechuga.getPreferencias().add(vegetariano);
+        lechuga.getPreferencias().addAll(deHuevo);
         Ingrediente pollo = crearIngrediente("Pollo de prueba");       // no es vegetariano
         Ingrediente trufa = ingredienteRepository.save(Ingrediente.builder()
                 .nombre("Trufa de prueba").unidadMedida(UnidadMedida.GRAMOS).categoria(Categoria.DESPENSA)
                 .calorias(new BigDecimal("1.00")).precio(new BigDecimal("1.0000"))  // 1 € el gramo
                 .build());
-        trufa.getPreferencias().add(vegetariano);
+        trufa.getPreferencias().addAll(deHuevo);
 
         Receta vegetal = crearReceta("Ensalada vegetal de prueba", Dificultad.FACIL, 10);     // 1 € / 4 raciones
         anadirIngrediente(vegetal, lechuga);
